@@ -1054,7 +1054,7 @@
         const isPermitida = PAUSAS_ATRASO_PERMITIDAS.has(normKey(r._tipo));
         return a + (isPermitida ? r._excedido : 0);
       }, 0);
-      const toiletRows = fPaus.filter(r => normKey(r._tipo).includes('toilet'));
+      const toiletRows = fPaus.filter(r => normKey(r._tipo) === 'toilet');
       const totalToiletQtd = toiletRows.length;
       const totalToiletSec = toiletRows.reduce((a, r) => a + r._duracao, 0);
 
