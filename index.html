@@ -1355,10 +1355,10 @@
           const vals = Object.values(r);
           const dt = getField(r, ['Data', 'Início', 'Inicio', 'Data Início', 'Data Inicio']);
           const meta = findAgentMeta(getField(r, ['Nome completo', 'Nome do agente', 'Agente', 'Operador', 'Nome']));
-          const tipo = String(getField(r, ['Tipo Evento', 'Tipo de pausa', 'Tipo Pausa', 'Pausa', 'Evento', 'Motivo', 'Tipo'])).trim();
-          // Prioriza a coluna D (índice 3) quando o cabeçalho não corresponder exatamente
+          const tipo = String(getField(r, ['Tipo Evento', 'Tipo de pausa', 'Tipo Pausa', 'Pausa', 'Evento', 'Motivo', 'Tipo']) || (vals.length > 6 ? vals[6] : '')).trim();
+          // Prioriza o cabeçalho "Duração"; fallback correto para a coluna F (índice 5) no modelo completo
           let dur = toSeconds(getField(r, ['Duração', 'Duracao', 'Duração Total', 'Duracao Total', 'Tempo de Pausa', 'Tempo Pausa', 'Tempo Total', 'Tempo', 'Total']));
-          if (dur === 0 && vals.length > 3) dur = toSeconds(vals[3]);
+          if (dur === 0 && vals.length > 5) dur = toSeconds(vals[5]);
           if (dur === 0) {
             const iniSec = toSeconds(getField(r, ['Início', 'Inicio', 'Hora Início', 'Hora Inicio', 'Entrada']));
             const fimSec = toSeconds(getField(r, ['Fim', 'Final', 'Hora Fim', 'Hora Final', 'Saída', 'Saida']));
