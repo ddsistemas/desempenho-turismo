@@ -63,7 +63,7 @@
           <i data-lucide="headset" class="w-5 h-5"></i>
         </div>
         <div>
-          <p class="text-white font-bold text-sm leading-tight">WFM Turismo</p>
+          <p class="text-white font-bold text-sm leading-tight">Individual Turismo</p>
           <p class="text-[11px] text-slate-400">Desempenho Individual</p>
         </div>
       </div>
@@ -123,23 +123,27 @@
 
     <!-- Cabeçalho Superior -->
     <header class="bg-white border-b border-slate-200 px-5 lg:px-8 py-4">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 id="page-title" class="text-2xl font-extrabold text-slate-900 tracking-tight">Desempenho Individual</h1>
+      <div class="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <!-- Espaçador à esquerda para equilibrar a centralização no desktop -->
+        <div class="hidden sm:block sm:w-48 shrink-0"></div>
+
+        <!-- Título Centralizado -->
+        <div class="text-center flex-1">
+          <h1 id="page-title" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Desempenho Individual</h1>
           <p id="page-breadcrumb" class="text-xs text-slate-500 mt-0.5">Home / Turismo / Desempenho Individual</p>
         </div>
 
-        <!-- Logo Clube Bancorbrás (SVG inline) -->
-        <div class="flex items-center gap-2.5 shrink-0" aria-label="Clube Bancorbrás">
-          <svg width="42" height="42" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Logo Clube Bancorbrás ampliado (SVG inline) -->
+        <div class="flex items-center justify-center sm:justify-end gap-3 shrink-0 sm:w-48" aria-label="Clube Bancorbrás">
+          <svg width="56" height="56" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M22 10C30 4 42 6 44 14C36 20 24 18 22 10Z" fill="#8B3DFF"/>
             <path d="M52 22C58 30 56 42 48 44C42 36 44 24 52 22Z" fill="#F97316"/>
             <path d="M42 54C34 60 22 58 20 50C28 44 40 46 42 54Z" fill="#C6F000"/>
             <path d="M12 42C6 34 8 22 16 20C22 28 20 40 12 42Z" fill="#00D2B8"/>
           </svg>
           <div class="leading-none">
-            <div class="text-[22px] font-extrabold tracking-tight text-[#1E2CE6] lowercase" style="letter-spacing: -0.02em;">clube</div>
-            <div class="text-[10px] font-bold tracking-[0.22em] text-[#1E2CE6] uppercase mt-0.5">BANCORBRÁS</div>
+            <div class="text-[28px] font-extrabold tracking-tight text-[#1E2CE6] lowercase" style="letter-spacing: -0.02em;">clube</div>
+            <div class="text-[12px] font-bold tracking-[0.22em] text-[#1E2CE6] uppercase mt-0.5">BANCORBRÁS</div>
           </div>
         </div>
       </div>
@@ -471,9 +475,57 @@
             </div>
             <label class="mt-auto cursor-pointer flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50/40 px-4 py-5 transition text-center">
               <i data-lucide="upload-cloud" class="w-6 h-6 text-blue-600 mb-1.5"></i>
-              <span class="text-xs font-semibold text-slate-700">Clique para selecionar arquivo</span>
-              <span class="text-[11px] text-slate-400">.xlsx, .xls ou .csv</span>
-              <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleFileUpload(event, 'atendidas')" />
+              <span class="text-xs font-semibold text-slate-700">Clique para selecionar arquivo(s)</span>
+              <span class="text-[11px] text-slate-400">Permite vários (.xlsx, .xls ou .csv)</span>
+              <input type="file" accept=".xlsx,.xls,.csv" multiple class="hidden" onchange="handleFileUpload(event, 'atendidas')" />
+            </label>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col gap-3">
+            <div class="flex items-start justify-between">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">2. Base Login / Logoff</h3>
+                <p class="text-xs text-slate-500">Ex.: 07-Login-julho.csv</p>
+              </div>
+              <span id="status-upload-login" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">Pronto</span>
+            </div>
+            <label class="mt-auto cursor-pointer flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50/40 px-4 py-5 transition text-center">
+              <i data-lucide="upload-cloud" class="w-6 h-6 text-sky-600 mb-1.5"></i>
+              <span class="text-xs font-semibold text-slate-700">Clique para selecionar arquivo(s)</span>
+              <span class="text-[11px] text-slate-400">Permite vários (.xlsx, .xls ou .csv)</span>
+              <input type="file" accept=".xlsx,.xls,.csv" multiple class="hidden" onchange="handleFileUpload(event, 'login')" />
+            </label>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col gap-3">
+            <div class="flex items-start justify-between">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">3. Base Pausas</h3>
+                <p class="text-xs text-slate-500">Ex.: 07-Pausas TUR - julho.xls</p>
+              </div>
+              <span id="status-upload-pausas" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">Pronto</span>
+            </div>
+            <label class="mt-auto cursor-pointer flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50/40 px-4 py-5 transition text-center">
+              <i data-lucide="upload-cloud" class="w-6 h-6 text-amber-600 mb-1.5"></i>
+              <span class="text-xs font-semibold text-slate-700">Clique para selecionar arquivo(s)</span>
+              <span class="text-[11px] text-slate-400">Permite vários (.xlsx, .xls ou .csv)</span>
+              <input type="file" accept=".xlsx,.xls,.csv" multiple class="hidden" onchange="handleFileUpload(event, 'pausas')" />
+            </label>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col gap-3">
+            <div class="flex items-start justify-between">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">4. Pesquisa de Satisfação</h3>
+                <p class="text-xs text-slate-500">Ex.: 09-Pesquisa TUR - setembro.xls</p>
+              </div>
+              <span id="status-upload-pesquisa" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">Pronto</span>
+            </div>
+            <label class="mt-auto cursor-pointer flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50/40 px-4 py-5 transition text-center">
+              <i data-lucide="upload-cloud" class="w-6 h-6 text-emerald-600 mb-1.5"></i>
+              <span class="text-xs font-semibold text-slate-700">Clique para selecionar arquivo(s)</span>
+              <span class="text-[11px] text-slate-400">Permite vários (.xlsx, .xls ou .csv)</span>
+              <input type="file" accept=".xlsx,.xls,.csv" multiple class="hidden" onchange="handleFileUpload(event, 'pesquisa')" />
             </label>
           </div>
 
@@ -632,7 +684,7 @@
       atendidas: ['Atendidas & Pesquisa', 'Home / Turismo / Atendidas & Pesquisa'],
       pausas:    ['Pausas & Limites',     'Home / Turismo / Pausas & Limites'],
       login:     ['Login & Jornada',      'Home / Turismo / Login & Jornada'],
-      importar:  ['Importar Dados',       'Home / Turismo / Importar Dados'],
+      importar:  ['Desempenho Individual', 'Home / Turismo / Importar Dados'],
       cadastros: ['Configurações (De/Para)', 'Home / Turismo / Configurações']
     };
 
@@ -1141,21 +1193,26 @@
     }
 
     window.handleFileUpload = async function (event, type) {
-      const file = event.target?.files?.[0];
-      if (!file) return;
+      const files = Array.from(event.target?.files || []);
+      if (!files.length) return;
       if (!window.XLSX) {
         toast('Biblioteca SheetJS indisponível. Verifique sua conexão com a internet.', 'error');
         return;
       }
       try {
-        setUploadStatus(type, 'Lendo...');
-        const data = await file.arrayBuffer();
-        const wb = XLSX.read(data, { type: 'array', cellDates: true });
-        const ws = wb.Sheets[wb.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+        setUploadStatus(type, `Lendo ${files.length} arq...`);
+        let allRows = [];
+
+        for (const file of files) {
+          const data = await file.arrayBuffer();
+          const wb = XLSX.read(data, { type: 'array', cellDates: true });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+          allRows = allRows.concat(rows);
+        }
 
         if (type === 'depara') {
-          state.depara = rows.map(r => ({
+          state.depara = allRows.map(r => ({
             login: String(getField(r, ['Login', 'Agente'])).trim(),
             nome: String(getField(r, ['Nome completo', 'Nome Completo', 'Nome'])).trim(),
             supervisor: String(getField(r, ['Supervisor'])).trim(),
@@ -1165,14 +1222,14 @@
           saveConfig();
           renderConfig();
         } else if (type === 'limites') {
-          state.limites = rows.map(r => ({
+          state.limites = allRows.map(r => ({
             tipo: String(getField(r, ['Tipo de pausa', 'Tipo de Pausa', 'Tipo'])).trim(),
             limite: String(getField(r, ['Limite'])).trim()
           })).filter(r => r.tipo);
           saveConfig();
           renderConfig();
         } else if (type === 'atendidas') {
-          state.atendidas = rows.map(r => {
+          const mapped = allRows.map(r => {
             const dt = getField(r, ['Data', 'Data Inicial da Chamada']);
             const meta = findAgentMeta(getField(r, ['Nome completo', 'Agente']));
             const transfRaw = getField(r, ['Transferidas', 'Destino transferência']);
@@ -1187,8 +1244,9 @@
               _transferida: Boolean(transfRaw && String(transfRaw) !== '0' && String(transfRaw).toLowerCase() !== 'não')
             };
           });
+          state.atendidas = state.atendidas.concat(mapped);
         } else if (type === 'pesquisa') {
-          state.pesquisa = rows.map(r => {
+          const mapped = allRows.map(r => {
             const dt = getField(r, ['Data', 'Data de Atendimento', 'Data Inicial da Chamada']);
             const meta = findAgentMeta(getField(r, ['Nome completo', 'Agente']));
             const nota = Number(String(getField(r, ['Resposta1', 'Nota'], 0)).replace(',', '.')) || 0;
@@ -1202,8 +1260,9 @@
               _nota: nota, _atingimento: ating
             };
           });
+          state.pesquisa = state.pesquisa.concat(mapped);
         } else if (type === 'pausas') {
-          state.pausas = rows.map(r => {
+          const mapped = allRows.map(r => {
             const dt = getField(r, ['Data', 'Início', 'Inicio']);
             const meta = findAgentMeta(getField(r, ['Nome completo', 'Agente']));
             const tipo = String(getField(r, ['Tipo Evento', 'Tipo de pausa', 'Tipo'])).trim();
@@ -1216,8 +1275,9 @@
               _tipo: tipo, _duracao: dur, _limite: lim, _excedido: exc
             };
           });
+          state.pausas = state.pausas.concat(mapped);
         } else if (type === 'login') {
-          state.login = rows.map(r => {
+          const mapped = allRows.map(r => {
             const dt = getField(r, ['Data']);
             const meta = findAgentMeta(getField(r, ['Nome do agente', 'Nome completo', 'Agente']));
             return {
@@ -1230,17 +1290,19 @@
               _atraso: toSeconds(getField(r, ['Total atraso', 'Atraso']))
             };
           });
+          state.login = state.login.concat(mapped);
         }
 
-        setUploadStatus(type, `${rows.length} reg.`, true);
+        const totalBase = state[type].length;
+        setUploadStatus(type, `${totalBase} reg.`, true);
         populateFilters();
         updateStatus();
         renderAll();
-        toast(`${file.name}: ${rows.length} registros importados com sucesso!`, 'success');
+        toast(`${files.length} arquivo(s): +${allRows.length} registros importados (total: ${totalBase})!`, 'success');
       } catch (err) {
         console.error(err);
         setUploadStatus(type, 'Erro', false);
-        toast('Erro ao ler o arquivo. Verifique se é um .xlsx, .xls ou .csv válido.', 'error');
+        toast('Erro ao ler o(s) arquivo(s). Verifique se são .xlsx, .xls ou .csv válidos.', 'error');
       } finally {
         event.target.value = '';
       }
