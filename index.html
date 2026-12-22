@@ -169,6 +169,13 @@
         <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
           <div class="flex flex-wrap items-center gap-2.5">
             <div class="flex flex-col gap-0.5">
+              <label for="filter-trimestre" class="text-[10px] font-semibold uppercase tracking-wide text-slate-500 pl-1">Trimestre</label>
+              <select id="filter-trimestre" onchange="applyFilters()" class="bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 cursor-pointer min-w-[140px]">
+                <option value="Todos">Todos os Trimestres</option>
+              </select>
+            </div>
+
+            <div class="flex flex-col gap-0.5">
               <label for="filter-mes" class="text-[10px] font-semibold uppercase tracking-wide text-slate-500 pl-1">Mês</label>
               <select id="filter-mes" onchange="applyFilters()" class="bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 cursor-pointer min-w-[140px]">
                 <option value="Todos">Todos os Meses</option>
@@ -648,9 +655,38 @@
       return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
     }
 
-    function extractMonthLabel(dateStr) {
-      if (!dateStr) return 'Indefinido';
-      const s = String(dateStr).trim();
+    // Converte número serial de data do Excel (ex: 46204.329) para DD/MM/YYYY
+    function formatDateCell(val) {
+      if (val === null || val === undefined || val === '') return '';
+      if (typeof val === 'number' && val > 20000 && val < 80000) {
+        const utcMs = Math.round((val - 25569) * 86400 * 1000);
+        const dt = new Date(utcMs);
+        const d = String(dt.getUTCDate()).padStart(2, '0');
+        const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+        const y = dt.getUTCFullYear();
+        return `${d}/${m}/${y}`;
+      }
+      const s = String(val).trim();
+      const num = Number(s.replace(',', '.'));
+      if (!isNaN(num) && num > 20000 && num < 80000 && /^\d+([.,]\d+)?$/.test(s)) {
+        const utcMs = Math.round((num - 25569) * 86400 * 1000);
+        const dt = new Date(utcMs);
+        const d = String(dt.getUTCDate()).padStart(2, '0');
+        const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+        const y = dt.getUTCFullYear();
+        return `${d}/${m}/${y}`;
+      }
+      // Se vier com hora (ex: "01/07/2026 08:15:00" ou "2026-07-01T08:15")
+      const m1 = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      if (m1) return `${m1[1].padStart(2, '0')}/${m1[2].padStart(2, '0')}/${m1[3]}`;
+      const m2 = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (m2) return `${m2[3].padStart(2, '0')}/${m2[2].padStart(2, '0')}/${m2[1]}`;
+      return s;
+    }
+
+    function extractMonthLabel(dateVal) {
+      if (dateVal === null || dateVal === undefined || dateVal === '') return 'Indefinido';
+      const s = formatDateCell(dateVal);
       const meses = { '01': 'Janeiro', '02': 'Fevereiro', '03': 'Março', '04': 'Abril', '05': 'Maio', '06': 'Junho', '07': 'Julho', '08': 'Agosto', '09': 'Setembro', '10': 'Outubro', '11': 'Novembro', '12': 'Dezembro' };
       // DD/MM/YYYY
       const m1 = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
@@ -658,13 +694,20 @@
       // YYYY-MM-DD
       const m2 = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
       if (m2) return `${meses[m2[2].padStart(2, '0')] || m2[2]}/${m2[1]}`;
-      return s;
+      return s || 'Indefinido';
     }
 
-    function findAgentMeta(identifier) {
-      const nId = normKey(identifier);
-      const found = state.depara.find(d => normKey(d.login) === nId || normKey(d.nome) === nId || normKey(d.nome).includes(nId) || (nId && nId.includes(normKey(d.login))));
-      return found || { login: identifier, nome: identifier, supervisor: 'Sem Supervisor', horario: '08:00:00', setor: 'Turismo' };
+    function extractQuarterLabel(mesLabel) {
+      if (!mesLabel || mesLabel === 'Indefinido') return 'Indefinido';
+      const map = {
+        'Janeiro': '1º Tri', 'Fevereiro': '1º Tri', 'Março': '1º Tri',
+        'Abril': '2º Tri', 'Maio': '2º Tri', 'Junho': '2º Tri',
+        'Julho': '3º Tri', 'Agosto': '3º Tri', 'Setembro': '3º Tri',
+        'Outubro': '4º Tri', 'Novembro': '4º Tri', 'Dezembro': '4º Tri'
+      };
+      const [mesNome, ano] = String(mesLabel).split('/');
+      const tri = map[mesNome];
+      return tri ? `${tri}/${ano || ''}`.replace(/\/$/, '') : 'Indefinido';
     }
 
     function findPauseLimitSec(tipo) {
@@ -831,11 +874,13 @@
     // 4. FILTERS
     // =========================================================
     function populateFilterOptions() {
+      const triSel = document.getElementById('filter-trimestre');
       const mesSel = document.getElementById('filter-mes');
       const supSel = document.getElementById('filter-supervisor');
       const setSel = document.getElementById('filter-setor');
       const ageSel = document.getElementById('filter-agente');
 
+      const curTri = triSel.value;
       const curMes = mesSel.value;
       const curSup = supSel.value;
       const curSet = setSel.value;
@@ -848,10 +893,13 @@
         ...state.pesquisa.map(r => r.mes)
       ])].filter(Boolean).sort();
 
+      const trimestres = [...new Set(meses.map(m => extractQuarterLabel(m)))].filter(t => t !== 'Indefinido').sort();
+
       const sups = [...new Set(state.depara.map(d => d.supervisor))].filter(Boolean).sort();
       const sets = [...new Set(state.depara.map(d => d.setor))].filter(Boolean).sort();
       const ages = [...new Set(state.depara.map(d => d.nome))].filter(Boolean).sort();
 
+      fillSelect(triSel, 'Todos os Trimestres', trimestres, curTri);
       fillSelect(mesSel, 'Todos os Meses', meses, curMes);
       fillSelect(supSel, 'Todos Supervisores', sups, curSup);
       fillSelect(setSel, 'Todos Setores', sets, curSet);
@@ -865,6 +913,7 @@
 
     function getActiveFilters() {
       return {
+        trimestre: document.getElementById('filter-trimestre').value,
         mes: document.getElementById('filter-mes').value,
         supervisor: document.getElementById('filter-supervisor').value,
         setor: document.getElementById('filter-setor').value,
@@ -873,6 +922,7 @@
     }
 
     function matchesFilters(row, filters) {
+      if (filters.trimestre !== 'Todos' && extractQuarterLabel(row.mes) !== filters.trimestre) return false;
       if (filters.mes !== 'Todos' && row.mes !== filters.mes) return false;
       const meta = findAgentMeta(row.login || row.agente);
       if (filters.supervisor !== 'Todos' && meta.supervisor !== filters.supervisor) return false;
@@ -886,6 +936,7 @@
     }
 
     function resetFilters() {
+      document.getElementById('filter-trimestre').value = 'Todos';
       document.getElementById('filter-mes').value = 'Todos';
       document.getElementById('filter-supervisor').value = 'Todos';
       document.getElementById('filter-setor').value = 'Todos';
@@ -1425,11 +1476,12 @@
       }
       if (key === 'atendidas') {
         state.atendidas = rows.map(r => {
-          const dt = String(getField(r, ['Data Inicial da Chamada', 'Data', 'Periodo'], '')).trim();
+          const dtRaw = getField(r, ['Data Inicial da Chamada', 'Data', 'Periodo'], '');
+          const dt = formatDateCell(dtRaw);
           const ag = String(getField(r, ['Nome do agente', 'Agente', 'Login'], '')).trim();
           return {
             data: dt || '—',
-            mes: extractMonthLabel(dt),
+            mes: extractMonthLabel(dtRaw),
             agente: ag,
             login: ag,
             atendidas: Number(getField(r, ['Atendidas', 'Qtd', 'Total', 'Volume'], 1)) || 1,
@@ -1444,7 +1496,8 @@
       }
       if (key === 'login') {
         state.login = rows.map(r => {
-          const dt = String(getField(r, ['Data', 'Dia'], '')).trim();
+          const dtRaw = getField(r, ['Data', 'Dia'], '');
+          const dt = formatDateCell(dtRaw);
           const ag = String(getField(r, ['Login', 'Agente', 'Nome do agente'], '')).trim();
           const meta = findAgentMeta(ag);
           const loginReal = String(getField(r, ['Login Real', 'Entrada', 'Hora Login', 'Inicio', 'Login'], meta.horario)).trim();
@@ -1452,30 +1505,32 @@
           const durSec = timeToSec(getField(r, ['Duracao', 'Tempo Logado'], 0));
           const atrasoRaw = getField(r, ['Atraso'], null);
           const atrasoSec = atrasoRaw !== null ? timeToSec(atrasoRaw) : Math.max(0, timeToSec(loginReal) - timeToSec(meta.horario));
-          return { data: dt || '—', mes: extractMonthLabel(dt), agente: meta.nome, login: ag, previsto: meta.horario, loginReal, logoff, duracaoSec: durSec, atrasoSec };
+          return { data: dt || '—', mes: extractMonthLabel(dtRaw), agente: meta.nome, login: ag, previsto: meta.horario, loginReal, logoff, duracaoSec: durSec, atrasoSec };
         });
         return;
       }
       if (key === 'pausas') {
         state.pausas = rows.map(r => {
-          const dt = String(getField(r, ['Data', 'Dia'], '')).trim();
+          const dtRaw = getField(r, ['Data', 'Dia'], '');
+          const dt = formatDateCell(dtRaw);
           const ag = String(getField(r, ['Agente', 'Nome do agente', 'Login'], '')).trim();
           const tipo = String(getField(r, ['Tipo de pausa', 'Tipo Evento', 'Pausa', 'Evento'], 'Pausa')).trim();
           const durSec = timeToSec(getField(r, ['Duracao', 'Tempo'], 0));
           const limSec = timeToSec(getField(r, ['Limite'], 0)) || findPauseLimitSec(tipo);
-          return { data: dt || '—', mes: extractMonthLabel(dt), agente: ag, login: ag, tipo, duracaoSec: durSec, limiteSec: limSec, excedenteSec: Math.max(0, durSec - limSec) };
+          return { data: dt || '—', mes: extractMonthLabel(dtRaw), agente: ag, login: ag, tipo, duracaoSec: durSec, limiteSec: limSec, excedenteSec: Math.max(0, durSec - limSec) };
         });
         return;
       }
       if (key === 'pesquisa') {
         state.pesquisa = rows.map(r => {
-          const dt = String(getField(r, ['Data', 'Dia'], '')).trim();
+          const dtRaw = getField(r, ['Data', 'Dia'], '');
+          const dt = formatDateCell(dtRaw);
           const ag = String(getField(r, ['Agente', 'Nome do agente', 'Login'], '')).trim();
           const atingRaw = getField(r, ['%Atingimento', 'Atingimento', 'Nota', 'Resposta1'], 0);
           let ating = parseFloat(String(atingRaw).replace('%', '').replace(',', '.')) || 0;
           if (ating > 0 && ating <= 1) ating = ating * 100;
           if (ating > 0 && ating <= 5) ating = (ating / 5) * 100;
-          return { data: dt || '—', mes: extractMonthLabel(dt), agente: ag, login: ag, respostas: Number(getField(r, ['Respostas', 'Qtd'], 1)) || 1, atingimento: ating };
+          return { data: dt || '—', mes: extractMonthLabel(dtRaw), agente: ag, login: ag, respostas: Number(getField(r, ['Respostas', 'Qtd'], 1)) || 1, atingimento: ating };
         });
       }
     }
