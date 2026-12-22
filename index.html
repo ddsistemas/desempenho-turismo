@@ -814,8 +814,19 @@
 
     function getPauseLimitSec(tipo) {
       const key = normKey(tipo);
+      if (!key) return 0;
       const hit = state.limites.find(l => normKey(l.tipo) === key);
       return hit ? toSeconds(hit.limite) : 0;
+    }
+
+    function recalculatePauses() {
+      if (!state.pausas.length) return;
+      state.pausas = state.pausas.map(p => {
+        const lim = getPauseLimitSec(p._tipo);
+        // Fórmula da coluna I: =SE([@Duração]>[@Limite]; [@Duração]-[@Limite]; "00:00:00")
+        const atraso = p._duracao > lim ? p._duracao - lim : 0;
+        return { ...p, _limite: lim, _excedido: atraso };
+      });
     }
 
     // ===================== NAVEGAÇÃO =====================
@@ -1166,11 +1177,12 @@
         renderConfig();
       } else if (type === 'limites') {
         state.limites = allRows.map(r => ({
-          tipo: String(getField(r, ['Tipo de pausa', 'Tipo de Pausa', 'Tipo'])).trim(),
-          limite: String(getField(r, ['Limite'])).trim()
+          tipo: String(getField(r, ['Tipo de pausa', 'Tipo de Pausa', 'Tipo Evento', 'Tipo'])).trim(),
+          limite: extractTimeStr(getField(r, ['Limite', 'Tempo Limite']))
         })).filter(r => r.tipo);
         saveConfig();
         renderConfig();
+        recalculatePauses();
       } else if (type === 'atendidas') {
         const DESTINOS_VALIDOS = new Set(['8001', '8003', '8013']);
         const mapped = allRows.map(r => {
@@ -1230,8 +1242,10 @@
             const fimSec = toSeconds(getField(r, ['Fim', 'Final', 'Hora Fim', 'Hora Final', 'Saída', 'Saida']));
             if (fimSec > iniSec) dur = fimSec - iniSec;
           }
-          const lim = toSeconds(getField(r, ['Limite', 'Tempo Limite'])) || getPauseLimitSec(tipo);
-          const exc = lim > 0 && dur > lim ? dur - lim : toSeconds(getField(r, ['Atraso', 'Excedido', 'Excedente', 'Tempo Excedido', 'Atraso Pausa']));
+          // Fórmula coluna H (PROCV): busca o limite pelo Tipo Evento na tabela Limite de Pausas
+          const lim = getPauseLimitSec(tipo) || toSeconds(getField(r, ['Limite', 'Tempo Limite']));
+          // Fórmula coluna I: =SE([@Duração]>[@Limite]; [@Duração]-[@Limite]; "00:00:00")
+          const exc = dur > lim ? dur - lim : 0;
           return {
             _dataStr: formatDateBR(dt), _mes: extractMonthLabel(dt), _trimestre: extractQuarterLabel(dt),
             _agente: meta.nome, _supervisor: String(getField(r, ['Supervisor'], meta.supervisor)), _setor: meta.setor,
@@ -1344,12 +1358,12 @@
     // ===================== INICIALIZAÇÃO & AUTO-CARREGAMENTO DO GITHUB =====================
     const RAW_BASE = 'https://raw.githubusercontent.com/ddsistemas/desempenho-turismo/main/';
     const AUTO_FILES = [
+      { type: 'depara',    candidates: ['De para.xlsx', 'De para.xls', 'De Para.xlsx', 'depara.xlsx', 'depara.csv', 'dados/depara.xlsx', 'dados/depara.csv', `${RAW_BASE}De%20para.xlsx`] },
+      { type: 'limites',   candidates: ['Limite de Pausas.xlsx', 'Limite de Pausas.xls', 'Limite de pausas.xlsx', 'Limite de pausas.xls', 'limites.xlsx', 'limites.csv', 'dados/limites.xlsx', 'dados/limites.csv', `${RAW_BASE}Limite%20de%20Pausas.xlsx`, `${RAW_BASE}Limite%20de%20pausas.xlsx`] },
       { type: 'atendidas', candidates: ['Atendidas.xls', 'Atendidas.xlsx', 'atendidas.xls', 'atendidas.xlsx', 'dados/Atendidas.xls', 'dados/atendidas.xlsx', 'atendidas.csv', `${RAW_BASE}Atendidas.xls`, `${RAW_BASE}Atendidas.xlsx`] },
       { type: 'pesquisa',  candidates: ['Pesquisa.xls', 'Pesquisa.xlsx', 'pesquisa.xls', 'pesquisa.xlsx', 'dados/Pesquisa.xls', 'dados/pesquisa.xlsx', 'pesquisa.csv', `${RAW_BASE}Pesquisa.xls`, `${RAW_BASE}Pesquisa.xlsx`] },
       { type: 'pausas',    candidates: ['Pausas.xls', 'Pausas.xlsx', 'pausas.xls', 'pausas.xlsx', 'dados/Pausas.xls', 'dados/pausas.xlsx', 'pausas.csv', `${RAW_BASE}Pausas.xls`, `${RAW_BASE}Pausas.xlsx`] },
-      { type: 'login',     candidates: ['Login.xls', 'Login.xlsx', 'Login.csv', 'login.xls', 'login.xlsx', 'login.csv', 'dados/login.csv', 'dados/login.xlsx', `${RAW_BASE}Login.xls`, `${RAW_BASE}Login.csv`] },
-      { type: 'depara',    candidates: ['De para.xlsx', 'De para.xls', 'depara.xlsx', 'depara.csv', 'dados/depara.xlsx', 'dados/depara.csv', `${RAW_BASE}De%20para.xlsx`] },
-      { type: 'limites',   candidates: ['Limite de pausas.xlsx', 'Limite de pausas.xls', 'limites.xlsx', 'limites.csv', 'dados/limites.xlsx', 'dados/limites.csv', `${RAW_BASE}Limite%20de%20pausas.xlsx`] }
+      { type: 'login',     candidates: ['Login.xls', 'Login.xlsx', 'Login.csv', 'login.xls', 'login.xlsx', 'login.csv', 'dados/login.csv', 'dados/login.xlsx', `${RAW_BASE}Login.xls`, `${RAW_BASE}Login.csv`] }
     ];
 
     async function autoLoadFromGitHub() {
