@@ -532,54 +532,6 @@
           <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col gap-3">
             <div class="flex items-start justify-between">
               <div>
-                <h3 class="text-sm font-bold text-slate-900">2. Base Login / Logoff</h3>
-                <p class="text-xs text-slate-500">Ex.: 07-Login-julho.csv</p>
-              </div>
-              <span id="status-upload-login" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">Pronto</span>
-            </div>
-            <label class="mt-auto cursor-pointer flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50/40 px-4 py-5 transition text-center">
-              <i data-lucide="upload-cloud" class="w-6 h-6 text-sky-600 mb-1.5"></i>
-              <span class="text-xs font-semibold text-slate-700">Clique para selecionar arquivo</span>
-              <span class="text-[11px] text-slate-400">.xlsx, .xls ou .csv</span>
-              <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleFileUpload(event, 'login')" />
-            </label>
-          </div>
-
-          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col gap-3">
-            <div class="flex items-start justify-between">
-              <div>
-                <h3 class="text-sm font-bold text-slate-900">3. Base Pausas</h3>
-                <p class="text-xs text-slate-500">Ex.: 07-Pausas TUR - julho.xls</p>
-              </div>
-              <span id="status-upload-pausas" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">Pronto</span>
-            </div>
-            <label class="mt-auto cursor-pointer flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50/40 px-4 py-5 transition text-center">
-              <i data-lucide="upload-cloud" class="w-6 h-6 text-amber-600 mb-1.5"></i>
-              <span class="text-xs font-semibold text-slate-700">Clique para selecionar arquivo</span>
-              <span class="text-[11px] text-slate-400">.xlsx, .xls ou .csv</span>
-              <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleFileUpload(event, 'pausas')" />
-            </label>
-          </div>
-
-          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col gap-3">
-            <div class="flex items-start justify-between">
-              <div>
-                <h3 class="text-sm font-bold text-slate-900">4. Pesquisa de Satisfação</h3>
-                <p class="text-xs text-slate-500">Ex.: 09-Pesquisa TUR - setembro.xls</p>
-              </div>
-              <span id="status-upload-pesquisa" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">Pronto</span>
-            </div>
-            <label class="mt-auto cursor-pointer flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50/40 px-4 py-5 transition text-center">
-              <i data-lucide="upload-cloud" class="w-6 h-6 text-emerald-600 mb-1.5"></i>
-              <span class="text-xs font-semibold text-slate-700">Clique para selecionar arquivo</span>
-              <span class="text-[11px] text-slate-400">.xlsx, .xls ou .csv</span>
-              <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleFileUpload(event, 'pesquisa')" />
-            </label>
-          </div>
-
-          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col gap-3">
-            <div class="flex items-start justify-between">
-              <div>
                 <h3 class="text-sm font-bold text-slate-900">5. Tabela De / Para</h3>
                 <p class="text-xs text-slate-500">Ex.: De para.xlsx</p>
               </div>
