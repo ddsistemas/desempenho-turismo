@@ -1,4 +1,259 @@
-<!-- ... existing code ... -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Desempenho Individual - Turismo | Clube Bancorbrás</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- SheetJS (xlsx) para leitura e exportação de .xls, .xlsx e .csv -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f4f6f9;
+      color: #0f172a;
+    }
+
+    /* Scrollbar discreta */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    .nav-item.active {
+      background-color: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+    }
+    .nav-item:not(.active):hover {
+      background-color: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+    }
+
+    .tab-section {
+      display: none;
+    }
+    .tab-section.active {
+      display: block;
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row">
+
+  <!-- ===================== SIDEBAR ESQUERDA ===================== -->
+  <aside class="w-full lg:w-64 bg-[#1e293b] text-slate-300 flex flex-col shrink-0 lg:min-h-screen sticky top-0 z-30">
+    <!-- Branding / Título da Sidebar -->
+    <div class="px-5 py-5 border-b border-slate-700/60 flex items-center justify-between lg:justify-start gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-lg shadow-blue-600/30">
+          <i data-lucide="headset" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <p class="text-white font-bold text-sm leading-tight">WFM Turismo</p>
+          <p class="text-[11px] text-slate-400">Desempenho Individual</p>
+        </div>
+      </div>
+      <button id="btn-mobile-menu" class="lg:hidden p-2 rounded-lg text-slate-300 hover:bg-slate-700/60">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <!-- Navegação -->
+    <nav id="sidebar-nav" class="hidden lg:flex flex-col flex-1 px-3 py-4 gap-1">
+      <p class="px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Monitoramento</p>
+
+      <button data-tab="dashboard" class="nav-item active flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-left">
+        <i data-lucide="trending-up" class="w-4 h-4 shrink-0"></i>
+        <span>Desempenho Individual</span>
+      </button>
+
+      <button data-tab="atendidas" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-left">
+        <i data-lucide="phone-call" class="w-4 h-4 shrink-0"></i>
+        <span>Atendidas &amp; Pesquisa</span>
+      </button>
+
+      <button data-tab="pausas" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-left">
+        <i data-lucide="pause-circle" class="w-4 h-4 shrink-0"></i>
+        <span>Pausas &amp; Limites</span>
+      </button>
+
+      <button data-tab="login" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-left">
+        <i data-lucide="lock" class="w-4 h-4 shrink-0"></i>
+        <span>Login &amp; Jornada</span>
+      </button>
+
+      <p class="px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-400 mt-5 mb-1">Dados &amp; Regras</p>
+
+      <button data-tab="importar" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-left">
+        <i data-lucide="download" class="w-4 h-4 shrink-0"></i>
+        <span>Importar Dados</span>
+      </button>
+
+      <button data-tab="cadastros" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-left">
+        <i data-lucide="settings" class="w-4 h-4 shrink-0"></i>
+        <span>Configurações (De/Para)</span>
+      </button>
+
+      <!-- Rodapé da Sidebar -->
+      <div class="mt-auto pt-4 border-t border-slate-700/60 px-2 pb-2">
+        <div class="flex items-center justify-between text-xs mb-1">
+          <span class="text-slate-400">Status da Base</span>
+          <span id="base-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300">Exemplo 3º Tri</span>
+        </div>
+        <p id="base-status-info" class="text-[11px] text-slate-400 leading-snug">Carregando base...</p>
+        <p class="text-[10px] text-slate-500 mt-1">Processamento 100% local</p>
+      </div>
+    </nav>
+  </aside>
+
+  <!-- ===================== CONTEÚDO PRINCIPAL ===================== -->
+  <div class="flex-1 flex flex-col min-w-0">
+
+    <!-- Cabeçalho Superior -->
+    <header class="bg-white border-b border-slate-200 px-5 lg:px-8 py-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 id="page-title" class="text-2xl font-extrabold text-slate-900 tracking-tight">Desempenho Individual</h1>
+          <p id="page-breadcrumb" class="text-xs text-slate-500 mt-0.5">Home / Turismo / Desempenho Individual</p>
+        </div>
+
+        <!-- Logo Clube Bancorbrás (SVG inline fiel à identidade visual) -->
+        <div class="flex items-center gap-2.5 shrink-0" aria-label="Clube Bancorbrás">
+          <svg width="42" height="42" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Pétala Roxa (Topo) -->
+            <path d="M22 10C30 4 42 6 44 14C36 20 24 18 22 10Z" fill="#8B3DFF"/>
+            <!-- Pétala Laranja (Direita) -->
+            <path d="M52 22C58 30 56 42 48 44C42 36 44 24 52 22Z" fill="#F97316"/>
+            <!-- Pétala Verde-Limão (Base) -->
+            <path d="M42 54C34 60 22 58 20 50C28 44 40 46 42 54Z" fill="#C6F000"/>
+            <!-- Pétala Turquesa (Esquerda) -->
+            <path d="M12 42C6 34 8 22 16 20C22 28 20 40 12 42Z" fill="#00D2B8"/>
+          </svg>
+          <div class="leading-none">
+            <div class="text-[22px] font-extrabold tracking-tight text-[#1E2CE6] lowercase" style="letter-spacing: -0.02em;">clube</div>
+            <div class="text-[10px] font-bold tracking-[0.22em] text-[#1E2CE6] uppercase mt-0.5">BANCORBRÁS</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de Filtros Globais -->
+      <div class="mt-4 flex flex-wrap items-end gap-3">
+        <!-- Trimestre -->
+        <div class="flex flex-col">
+          <label for="filter-trimestre" class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Trimestre</label>
+          <select id="filter-trimestre" class="h-9 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 focus:border-blue-500 focus:outline-none min-w-[140px]">
+            <option value="Todos">Todos os Trimestres</option>
+          </select>
+        </div>
+
+        <!-- Mês -->
+        <div class="flex flex-col">
+          <label for="filter-mes" class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Mês</label>
+          <select id="filter-mes" class="h-9 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 focus:border-blue-500 focus:outline-none min-w-[140px]">
+            <option value="Todos">Todos os Meses</option>
+          </select>
+        </div>
+
+        <!-- Supervisor -->
+        <div class="flex flex-col">
+          <label for="filter-supervisor" class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Supervisor</label>
+          <select id="filter-supervisor" class="h-9 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 focus:border-blue-500 focus:outline-none min-w-[160px]">
+            <option value="Todos">Todos Supervisores</option>
+          </select>
+        </div>
+
+        <!-- Setor -->
+        <div class="flex flex-col">
+          <label for="filter-setor" class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Setor</label>
+          <select id="filter-setor" class="h-9 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 focus:border-blue-500 focus:outline-none min-w-[140px]">
+            <option value="Todos">Todos Setores</option>
+          </select>
+        </div>
+
+        <!-- Agente -->
+        <div class="flex flex-col flex-1 min-w-[190px] max-w-[280px]">
+          <label for="filter-agente" class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Agente</label>
+          <select id="filter-agente" class="h-9 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 focus:border-blue-500 focus:outline-none">
+            <option value="Todos">Todos Agentes</option>
+          </select>
+        </div>
+
+        <!-- Botão Limpar Filtros -->
+        <button id="btn-reset-filters" title="Limpar filtros" class="h-9 w-9 rounded-xl border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 flex items-center justify-center transition">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+        </button>
+
+        <!-- Botão Exportar Excel -->
+        <button id="btn-export-excel" class="ml-auto h-9 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-2 transition shadow-sm">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+          <span>Exportar Excel</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Área de Conteúdo Dinâmico -->
+    <main class="flex-1 p-5 lg:p-7 space-y-6">
+
+      <!-- ============ ABA 1: DESEMPENHO INDIVIDUAL (DASHBOARD) ============ -->
+      <section id="tab-dashboard" class="tab-section active space-y-6">
+
+        <!-- 5 Cards de KPI -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+          <!-- KPI Atendidas -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:shadow-md transition">
+            <div class="flex items-start justify-between gap-2">
+              <p class="text-xs font-semibold text-slate-500">Atendidas</p>
+              <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                <i data-lucide="phone-incoming" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <p id="kpi-atendidas" class="text-2xl font-extrabold text-slate-900 mt-2 tracking-tight">0</p>
+            <p id="kpi-atendidas-sub" class="text-xs text-emerald-600 font-medium mt-1">▲ +4,2% vs mês anterior</p>
+          </div>
+
+          <!-- KPI TMA -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:shadow-md transition">
+            <div class="flex items-start justify-between gap-2">
+              <p class="text-xs font-semibold text-slate-500">TMA</p>
+              <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                <i data-lucide="timer" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <p id="kpi-tma" class="text-2xl font-extrabold text-slate-900 mt-2 tracking-tight">00:00</p>
+            <p id="kpi-tma-sub" class="text-xs text-slate-500 mt-1"><span class="text-emerald-600 font-medium">▼ -12s</span> Conv + Hold + Pós</p>
+          </div>
+
+          <!-- KPI % Atingimento Pesquisa (+ Transferidas) -->
           <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:shadow-md transition">
             <div class="flex items-start justify-between gap-2">
               <p class="text-xs font-semibold text-slate-500">% Atingimento Pesquisa</p>
@@ -10,24 +265,423 @@
             <p id="kpi-pesquisa-sub" class="text-xs text-slate-500 mt-1">Meta: 85% • 0 resp.</p>
             <p id="kpi-pesquisa-transf" class="text-xs font-semibold text-blue-600 mt-0.5">Transferidas: 0 • 0.0% ating.</p>
           </div>
-<!-- ... existing code ... -->
-  // Cálculo de Transferidas e % Atingimento sobre Transferidas
-  const totalTransferidas = atendidasFiltradas.reduce((acc, row) => {
-    const val = Number(row.Transferidas || row.transferidas || 0);
-    return acc + (isNaN(val) ? 0 : val);
-  }, 0);
-  const totalRespostasPesquisa = pesquisaFiltrada.length;
-  const pctAtingTransf = totalTransferidas > 0
-    ? ((totalRespostasPesquisa / totalTransferidas) * 100).toFixed(1)
-    : '0.0';
 
-  const kpiPesquisaSubEl = document.getElementById('kpi-pesquisa-sub');
-  if (kpiPesquisaSubEl) {
-    kpiPesquisaSubEl.textContent = `Meta: 85% • ${totalRespostasPesquisa} resp.`;
-  }
+          <!-- KPI Total de Pausas -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:shadow-md transition">
+            <div class="flex items-start justify-between gap-2">
+              <p class="text-xs font-semibold text-slate-500">Total de Pausas</p>
+              <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                <i data-lucide="coffee" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <p id="kpi-pausas" class="text-2xl font-extrabold text-slate-900 mt-2 tracking-tight">0h 00m</p>
+            <p id="kpi-pausas-sub" class="text-xs text-red-600 font-medium mt-1">Atraso/Excedido: 00:00:00</p>
+          </div>
 
-  const kpiPesquisaTransfEl = document.getElementById('kpi-pesquisa-transf');
-  if (kpiPesquisaTransfEl) {
-    kpiPesquisaTransfEl.textContent = `Transferidas: ${totalTransferidas} • ${pctAtingTransf}% ating.`;
-  }
-<!-- ... existing code ... -->
+          <!-- KPI % Aderência Login -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:shadow-md transition">
+            <div class="flex items-start justify-between gap-2">
+              <p class="text-xs font-semibold text-slate-500">% Aderência Login</p>
+              <div class="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+                <i data-lucide="clock" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <p id="kpi-login" class="text-2xl font-extrabold text-slate-900 mt-2 tracking-tight">0.0%</p>
+            <p id="kpi-login-sub" class="text-xs text-red-600 font-medium mt-1">Atrasos: 00:00:00 (0 oc.)</p>
+          </div>
+        </div>
+
+        <!-- Linha de Gráficos -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <!-- Gráfico Misto: Evolução Diária -->
+          <div class="xl:col-span-7 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">Evolução Diária de Atendidas vs. Nota de Pesquisa</h2>
+                <p class="text-xs text-slate-500">Volume atendido (barras) e satisfação média (linha)</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-[11px] font-semibold">Eixo duplo</span>
+            </div>
+            <div class="h-64">
+              <canvas id="chart-evolucao"></canvas>
+            </div>
+          </div>
+
+          <!-- Gráfico Rosca + Top Agentes (Nome Completo) -->
+          <div class="xl:col-span-5 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">Top Agentes por Satisfação / % Atingimento</h2>
+                <p class="text-xs text-slate-500">Distribuição de metas e ranking dos melhores resultados</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold">Meta: 85%</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center h-64">
+              <div class="sm:col-span-5 h-52 flex items-center justify-center">
+                <canvas id="chart-rosca"></canvas>
+              </div>
+              <div class="sm:col-span-7 h-56">
+                <canvas id="chart-top-agentes"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabela Ranking Geral -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Ranking Geral de Desempenho (Turismo)</h2>
+              <p class="text-xs text-slate-500">Consolidado por agente com base nos filtros selecionados</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <label for="sort-ranking" class="text-xs text-slate-500">Ordenar:</label>
+              <select id="sort-ranking" class="h-8 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 focus:border-blue-500 focus:outline-none">
+                <option value="atingimento_desc">Maior % Atingimento</option>
+                <option value="atendidas_desc">Maior Volume Atendidas</option>
+                <option value="tma_asc">Menor TMA</option>
+                <option value="pausa_desc">Maior Pausa Excedida</option>
+                <option value="nome_asc">Nome (A–Z)</option>
+              </select>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] tracking-wider font-semibold">
+                <tr>
+                  <th class="px-5 py-3">Agente</th>
+                  <th class="px-4 py-3">Supervisor</th>
+                  <th class="px-4 py-3 text-right">Atendidas</th>
+                  <th class="px-4 py-3 text-right">Transferidas</th>
+                  <th class="px-4 py-3 text-right">TMA</th>
+                  <th class="px-4 py-3 text-right">% Atingimento</th>
+                  <th class="px-4 py-3 text-right">Pausa Excedida</th>
+                  <th class="px-4 py-3 text-center">Status</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-ranking" class="divide-y divide-slate-100 text-slate-700"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ ABA 2: ATENDIDAS & PESQUISA ============ -->
+      <section id="tab-atendidas" class="tab-section space-y-5">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Detalhamento de Chamadas Atendidas &amp; Pesquisa</h2>
+              <p class="text-xs text-slate-500">Exibindo até 200 registros mais recentes do filtro atual</p>
+            </div>
+            <span id="badge-count-atendidas" class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold">0 registros</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] tracking-wider font-semibold">
+                <tr>
+                  <th class="px-4 py-3">Data</th>
+                  <th class="px-4 py-3">Agente</th>
+                  <th class="px-4 py-3">Supervisor</th>
+                  <th class="px-4 py-3">Serviço</th>
+                  <th class="px-4 py-3 text-right">Fila</th>
+                  <th class="px-4 py-3 text-right">Conversação</th>
+                  <th class="px-4 py-3 text-right">Hold</th>
+                  <th class="px-4 py-3 text-right">Pós</th>
+                  <th class="px-4 py-3 text-center">Transferida</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-atendidas" class="divide-y divide-slate-100 text-slate-700"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Respostas da Pesquisa de Satisfação</h2>
+              <p class="text-xs text-slate-500">Notas e % de atingimento por atendimento</p>
+            </div>
+            <span id="badge-count-pesquisa" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold">0 respostas</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] tracking-wider font-semibold">
+                <tr>
+                  <th class="px-4 py-3">Data</th>
+                  <th class="px-4 py-3">Agente</th>
+                  <th class="px-4 py-3">Supervisor</th>
+                  <th class="px-4 py-3">Serviço</th>
+                  <th class="px-4 py-3 text-right">Nota</th>
+                  <th class="px-4 py-3 text-right">% Atingimento</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-pesquisa" class="divide-y divide-slate-100 text-slate-700"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ ABA 3: PAUSAS & LIMITES ============ -->
+      <section id="tab-pausas" class="tab-section space-y-5">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Ocorrências de Pausas e Excedentes</h2>
+              <p class="text-xs text-slate-500">Comparação automática com os limites configurados na aba Configurações</p>
+            </div>
+            <span id="badge-count-pausas" class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-semibold">0 registros</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] tracking-wider font-semibold">
+                <tr>
+                  <th class="px-4 py-3">Data</th>
+                  <th class="px-4 py-3">Agente</th>
+                  <th class="px-4 py-3">Supervisor</th>
+                  <th class="px-4 py-3">Tipo Evento</th>
+                  <th class="px-4 py-3 text-right">Duração</th>
+                  <th class="px-4 py-3 text-right">Limite</th>
+                  <th class="px-4 py-3 text-right">Excedido</th>
+                  <th class="px-4 py-3 text-center">Status</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-pausas" class="divide-y divide-slate-100 text-slate-700"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ ABA 4: LOGIN & JORNADA ============ -->
+      <section id="tab-login" class="tab-section space-y-5">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Controle de Login, Logoff e Atrasos</h2>
+              <p class="text-xs text-slate-500">Comparativo entre horário previsto (De/Para) e horário real de login</p>
+            </div>
+            <span id="badge-count-login" class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 text-xs font-semibold">0 registros</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] tracking-wider font-semibold">
+                <tr>
+                  <th class="px-4 py-3">Data</th>
+                  <th class="px-4 py-3">Agente</th>
+                  <th class="px-4 py-3">Supervisor</th>
+                  <th class="px-4 py-3 text-center">Horário Previsto</th>
+                  <th class="px-4 py-3 text-center">Login Real</th>
+                  <th class="px-4 py-3 text-center">Logoff</th>
+                  <th class="px-4 py-3 text-right">Duração</th>
+                  <th class="px-4 py-3 text-right">Atraso</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-login" class="divide-y divide-slate-100 text-slate-700"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ ABA 5: IMPORTAR DADOS (6 CARDS FIXOS NO HTML) ============ -->
+      <section id="tab-importar" class="tab-section space-y-5">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Importação de Relatórios Brutos (.xlsx, .xls, .csv)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Os arquivos são processados 100% no seu navegador com SheetJS. Nenhum dado é enviado para servidores externos.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button id="btn-load-sample" class="h-9 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-2 transition">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span>Carregar Dados de Exemplo</span>
+            </button>
+            <button id="btn-export-excel-2" class="h-9 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-2 transition">
+              <i data-lucide="file-down" class="w-4 h-4"></i>
+              <span>Exportar Consolidado (.xlsx)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Grade com os 6 cards de upload sempre visíveis -->
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <!-- Card 1: Atendidas -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col gap-3">
+            <div class="flex items-start justify-between">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">1. Base Atendidas</h3>
+                <p class="text-xs text-slate-500">Ex.: 08-Atendidas TUR - agosto.xls</p>
+              </div>
+              <span id="status-upload-atendidas" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">Pronto</span>
+            </div>
+            <label class="mt-auto cursor-pointer flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50/40 px-4 py-5 transition text-center">
+              <i data-lucide="upload-cloud" class="w-6 h-6 text-blue-600 mb-1.5"></i>
+              <span class="text-xs font-semibold text-slate-700">Clique para selecionar arquivo</span>
+              <span class="text-[11px] text-slate-400">.xlsx, .xls ou .csv</span>
+              <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleFileUpload(event, 'atendidas')" />
+            </label>
+          </div>
+
+          <!-- Card 2: Login / Logoff -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col gap-3">
+            <div class="flex items-start justify-between">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">2. Base Login / Logoff</h3>
+                <p class="text-xs text-slate-500">Ex.: 07-Login-julho.csv</p>
+              </div>
+              <span id="status-upload-login" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">Pronto</span>
+            </div>
+            <label class="mt-auto cursor-pointer flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50/40 px-4 py-5 transition text-center">
+              <i data-lucide="upload-cloud" class="w-6 h-6 text-sky-600 mb-1.5"></i>
+              <span class="text-xs font-semibold text-slate-700">Clique para selecionar arquivo</span>
+              <span class="text-[11px] text-slate-400">.xlsx, .xls ou .csv</span>
+              <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleFileUpload(event, 'login')" />
+            </label>
+          </div>
+
+          <!-- Card 3: Pausas -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col gap-3">
+            <div class="flex items-start justify-between">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">3. Base Pausas</h3>
+                <p class="text-xs text-slate-500">Ex.: 07-Pausas TUR - julho.xls</p>
+              </div>
+              <span id="status-upload-pausas" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">Pronto</span>
+            </div>
+            <label class="mt-auto cursor-pointer flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50/40 px-4 py-5 transition text-center">
+              <i data-lucide="upload-cloud" class="w-6 h-6 text-amber-600 mb-1.5"></i>
+              <span class="text-xs font-semibold text-slate-700">Clique para selecionar arquivo</span>
+              <span class="text-[11px] text-slate-400">.xlsx, .xls ou .csv</span>
+              <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleFileUpload(event, 'pausas')" />
+            </label>
+          </div>
+
+          <!-- Card 4: Pesquisa -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col gap-3">
+            <div class="flex items-start justify-between">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">4. Pesquisa de Satisfação</h3>
+                <p class="text-xs text-slate-500">Ex.: 09-Pesquisa TUR - setembro.xls</p>
+              </div>
+              <span id="status-upload-pesquisa" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">Pronto</span>
+            </div>
+            <label class="mt-auto cursor-pointer flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50/40 px-4 py-5 transition text-center">
+              <i data-lucide="upload-cloud" class="w-6 h-6 text-emerald-600 mb-1.5"></i>
+              <span class="text-xs font-semibold text-slate-700">Clique para selecionar arquivo</span>
+              <span class="text-[11px] text-slate-400">.xlsx, .xls ou .csv</span>
+              <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleFileUpload(event, 'pesquisa')" />
+            </label>
+          </div>
+
+          <!-- Card 5: De / Para -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col gap-3">
+            <div class="flex items-start justify-between">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">5. Tabela De / Para</h3>
+                <p class="text-xs text-slate-500">Ex.: De para.xlsx</p>
+              </div>
+              <span id="status-upload-depara" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">Pronto</span>
+            </div>
+            <label class="mt-auto cursor-pointer flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50/40 px-4 py-5 transition text-center">
+              <i data-lucide="upload-cloud" class="w-6 h-6 text-indigo-600 mb-1.5"></i>
+              <span class="text-xs font-semibold text-slate-700">Clique para selecionar arquivo</span>
+              <span class="text-[11px] text-slate-400">.xlsx, .xls ou .csv</span>
+              <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleFileUpload(event, 'depara')" />
+            </label>
+          </div>
+
+          <!-- Card 6: Limite de Pausas -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col gap-3">
+            <div class="flex items-start justify-between">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">6. Limite de Pausas</h3>
+                <p class="text-xs text-slate-500">Ex.: Limite de pausas.xlsx / .csv</p>
+              </div>
+              <span id="status-upload-limites" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">Pronto</span>
+            </div>
+            <label class="mt-auto cursor-pointer flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50/40 px-4 py-5 transition text-center">
+              <i data-lucide="upload-cloud" class="w-6 h-6 text-rose-600 mb-1.5"></i>
+              <span class="text-xs font-semibold text-slate-700">Clique para selecionar arquivo</span>
+              <span class="text-[11px] text-slate-400">.xlsx, .xls ou .csv</span>
+              <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleFileUpload(event, 'limites')" />
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ ABA 6: CONFIGURAÇÕES (DE/PARA & LIMITES) ============ -->
+      <section id="tab-cadastros" class="tab-section space-y-5">
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <!-- Tabela De/Para -->
+          <div class="xl:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">Tabela De / Para (Agentes)</h2>
+                <p class="text-xs text-slate-500">Salva automaticamente no navegador (localStorage)</p>
+              </div>
+              <button onclick="addDeParaRow()" class="h-8 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">+ Adicionar</button>
+            </div>
+            <div class="overflow-x-auto max-h-96">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] tracking-wider font-semibold sticky top-0">
+                  <tr>
+                    <th class="px-3 py-2.5">Login</th>
+                    <th class="px-3 py-2.5">Nome Completo</th>
+                    <th class="px-3 py-2.5">Supervisor</th>
+                    <th class="px-3 py-2.5">Horário</th>
+                    <th class="px-3 py-2.5">Setor</th>
+                    <th class="px-3 py-2.5 text-center">Ação</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-depara" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Tabela Limite de Pausas -->
+          <div class="xl:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">Limite de Pausas</h2>
+                <p class="text-xs text-slate-500">Tempo máximo permitido (HH:MM:SS)</p>
+              </div>
+              <button onclick="addLimiteRow()" class="h-8 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">+ Adicionar</button>
+            </div>
+            <div class="overflow-x-auto max-h-96">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] tracking-wider font-semibold sticky top-0">
+                  <tr>
+                    <th class="px-3 py-2.5">Tipo de Pausa</th>
+                    <th class="px-3 py-2.5">Limite</th>
+                    <th class="px-3 py-2.5 text-center">Ação</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-limites" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast de Notificação -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl bg-slate-900 text-white px-4 py-3 text-xs font-medium shadow-xl flex items-center gap-2.5">
+    <span id="toast-msg"></span>
+    <button onclick="hideToast()" class="text-slate-400 hover:text-white ml-2">✕</button>
+  </div>
+
+  <script>
+    // ===================== CONSTANTES & ESTADO GLOBAL =====================
+    const STORAGE_KEY_DEPARA = 'wfm_turismo_depara_v1';
+    const STORAGE_KEY_LIMITES = 'wfm_turismo_limites_v1';
+    const META_PESQUISA = 85;
+
+    const TAB_META = {
+      dashboard: { title: 'Desempenho Individual', breadcrumb: 'Home / Turismo / Desempenho Individual' },
+      atendidas: { title: 'Atendidas & Pesquisa', breadcrumb: 'Home / Turismo / Atendidas & Pesquisa' },
+      pausas:    { title: 'Pausas & Limites',     breadcrumb: 'Home / Turismo / Pausas & Limites' },
+      login:     { title: 'Login & Jornada',      breadcrumb: 'Home / Turismo / Login & Jornada' },
+      importar:  { title: 'Importar Dados',       breadcrumb: 'Home / Turismo / Importar Dados' },
+      cadastros: { title: 'Configurações (De/Para)', breadcrumb: 'Home / Turismo / Configurações' }
+    };
+
+    const MESES_PT = [
+      'Janeiro', 'Fever
