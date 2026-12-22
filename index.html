@@ -243,8 +243,8 @@
                 <i data-lucide="coffee" class="w-4 h-4"></i>
               </div>
             </div>
-            <p id="kpi-pausas" class="text-2xl font-extrabold text-slate-900 mt-2 tracking-tight">0h 00m</p>
-            <p id="kpi-pausas-sub" class="text-xs text-red-600 font-medium mt-1">Atraso/Excedido: 00:00:00</p>
+            <p id="kpi-pausas" class="text-2xl font-extrabold text-slate-900 mt-2 tracking-tight">00:00:00</p>
+            <p id="kpi-pausas-sub" class="text-xs text-slate-600 font-medium mt-1">Toilet: 0 oc. • 00:00:00</p>
           </div>
 
           <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:shadow-md transition">
@@ -649,13 +649,13 @@
     const STORAGE_KEY_DEPARA = 'wfm_turismo_depara_v1';
     const STORAGE_KEY_LIMITES = 'wfm_turismo_limites_v1';
     const META_PESQUISA = 85;
-
-    // Tabela padrão de Limite de Pausas (extraída das suas imagens D.HH:MM:SS)
-    const DEFAULT_LIMITES = [
-      { tipo: 'Pausa - 10-1', limite: '00:10:59' },
-      { tipo: 'Pausa - 10-2', limite: '00:10:59' },
-      { tipo: 'Pausa 10-1', limite: '00:10:59' },
-      { tipo: 'Pausa 20', limite: '00:20:59' },
+    const PAUSAS_ATRASO_PERMITIDAS = new Set([
+      'pausa - 10-1',
+      'pausa - 10-2',
+      'pausa 10-1',
+      'pausa 10-2',
+      'alimentacao - 20'
+    ]);
       { tipo: 'Pausa 10-2', limite: '00:10:59' },
       { tipo: 'Alimentação - 20', limite: '00:20:59' },
       { tipo: 'Almoço', limite: '00:20:59' },
@@ -909,9 +909,8 @@
         const key = normKey(p._tipo);
         const hit = state.limites.find(l => normKey(l.tipo) === key);
         const lim = hit ? toSeconds(hit.limite) : 0;
-        // Fórmula exata do Excel: SE(Duração > Limite; Duração - Limite; "00:00:00")
-        // (inclui Pausa 20 e Pausas por Falha com limite 00:00:00)
-        const atraso = hit && p._duracao > lim ? p._duracao - lim : 0;
+        const contaAtraso = PAUSAS_ATRASO_PERMITIDAS.has(key);
+        const atraso = contaAtraso && hit && p._duracao > lim ? p._duracao - lim : 0;
         return { ...p, _limite: lim, _excedido: atraso };
       });
     }
@@ -1045,7 +1044,13 @@
       const pctTransferidas = totalAtend > 0 ? (totalTransf / totalAtend) * 100 : 0;
 
       const totalPausaSec = fPaus.reduce((a, r) => a + r._duracao, 0);
-      const totalExcedSec = fPaus.reduce((a, r) => a + r._excedido, 0);
+      const totalExcedSec = fPaus.reduce((a, r) => {
+        const isPermitida = PAUSAS_ATRASO_PERMITIDAS.has(normKey(r._tipo));
+        return a + (isPermitida ? r._excedido : 0);
+      }, 0);
+      const toiletRows = fPaus.filter(r => normKey(r._tipo).includes('toilet'));
+      const totalToiletQtd = toiletRows.length;
+      const totalToiletSec = toiletRows.reduce((a, r) => a + r._duracao, 0);
 
       const totalAtrasoLogSec = fLog.reduce((a, r) => a + r._atraso, 0);
       const ocAtraso = fLog.filter(r => r._atraso > 0).length;
@@ -1057,8 +1062,8 @@
       if ($('kpi-pesquisa')) $('kpi-pesquisa').textContent = `${pctTransferidas.toFixed(0)}%`;
       if ($('kpi-pesquisa-sub')) $('kpi-pesquisa-sub').textContent = `Meta: ${META_PESQUISA}%`;
       if ($('kpi-pesquisa-transf')) $('kpi-pesquisa-transf').textContent = `Transferidas: ${totalTransf.toLocaleString('pt-BR')}`;
-      if ($('kpi-pausas')) $('kpi-pausas').textContent = fmtHMS(totalPausaSec);
-      if ($('kpi-pausas-sub')) $('kpi-pausas-sub').textContent = `Atraso/Excedido: ${fmtHMS(totalExcedSec)}`;
+      if ($('kpi-pausas')) $('kpi-pausas').textContent = fmtHMS(totalExcedSec);
+      if ($('kpi-pausas-sub')) $('kpi-pausas-sub').textContent = `Toilet: ${totalToiletQtd} oc. • ${fmtHMS(totalToiletSec)}`;
       if ($('kpi-login')) $('kpi-login').textContent = `${aderenciaLog.toFixed(1)}%`;
       if ($('kpi-login-sub')) $('kpi-login-sub').textContent = `Atrasos: ${fmtHMS(totalAtrasoLogSec)} (${ocAtraso} oc.)`;
 
@@ -1366,9 +1371,10 @@
           }
           // Fórmula coluna H (PROCV): busca o limite pelo Tipo Evento na tabela Limite de Pausas
           const lim = getPauseLimitSec(tipo) || toSeconds(getField(r, ['Limite', 'Tempo Limite']));
-          // Fórmula coluna I: SE(Duração > Limite; Duração - Limite; "00:00:00")
-          const hitLim = state.limites.find(l => normKey(l.tipo) === normKey(tipo));
-          const exc = hitLim && dur > lim ? dur - lim : 0;
+          // Fórmula coluna I: SE(Duração > Limite; Duração - Limite; "00:00:00") apenas para as 5 pausas definidas
+          const tipoNorm = normKey(tipo);
+          const hitLim = state.limites.find(l => normKey(l.tipo) === tipoNorm);
+          const exc = PAUSAS_ATRASO_PERMITIDAS.has(tipoNorm) && hitLim && dur > lim ? dur - lim : 0;
           return {
             _dataStr: formatDateBR(dt), _mes: extractMonthLabel(dt), _trimestre: extractQuarterLabel(dt),
             _agente: meta.nome, _supervisor: String(getField(r, ['Supervisor'], meta.supervisor)), _setor: meta.setor,
