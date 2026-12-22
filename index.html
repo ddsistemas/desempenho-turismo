@@ -650,6 +650,58 @@
     const STORAGE_KEY_LIMITES = 'wfm_turismo_limites_v1';
     const META_PESQUISA = 85;
 
+    // Tabela padrão de Limite de Pausas (extraída das suas imagens D.HH:MM:SS)
+    const DEFAULT_LIMITES = [
+      { tipo: 'Pausa 10-1', limite: '00:10:59' },
+      { tipo: 'Pausa 20', limite: '00:20:59' },
+      { tipo: 'Pausa 10-2', limite: '00:10:59' },
+      { tipo: 'Alimentação - 20', limite: '00:20:59' },
+      { tipo: 'Almoço', limite: '00:20:59' },
+      { tipo: 'Atendimento Ativo', limite: '05:00:00' },
+      { tipo: 'Digitação', limite: '02:00:00' },
+      { tipo: 'Feed-Back', limite: '02:00:00' },
+      { tipo: 'Login', limite: '02:00:00' },
+      { tipo: 'Manutenção', limite: '02:00:00' },
+      { tipo: 'Pausa', limite: '02:00:00' },
+      { tipo: 'Pausa Ativo', limite: '02:00:00' },
+      { tipo: 'Pausa chat - BAC', limite: '02:00:00' },
+      { tipo: 'Pausa por Falha (Chamada rejeitada)', limite: '02:00:00' },
+      { tipo: 'Pausa por Falha (Não alterou seu estado após login)', limite: '00:01:00' },
+      { tipo: 'Pausa por Falha (Não atendeu chamada encaminhada)', limite: '02:00:00' },
+      { tipo: 'Pausa por Falha (Tempo da pausa automática excedido)', limite: '00:00:00' },
+      { tipo: 'Pausa por Falha (Tempo de pausa controlada excedido)', limite: '00:00:00' },
+      { tipo: 'Pausa Sistema', limite: '02:00:00' },
+      { tipo: 'Pré-pausa: Alimentação - 20', limite: '02:00:00' },
+      { tipo: 'Pré-pausa: Almoço', limite: '02:00:00' },
+      { tipo: 'Pré-pausa: Atendimento Ativo', limite: '02:00:00' },
+      { tipo: 'Pré-pausa: Digitação', limite: '02:00:00' },
+      { tipo: 'Pré-pausa: Feed-Back', limite: '02:00:00' },
+      { tipo: 'Pré-pausa: Manutenção', limite: '02:00:00' },
+      { tipo: 'Pré-pausa: Pausa', limite: '02:00:00' },
+      { tipo: 'Pré-pausa: Pausa 10-1', limite: '02:00:00' },
+      { tipo: 'Pré-pausa: Pausa 10-2', limite: '02:00:00' },
+      { tipo: 'Pré-pausa: Pausa 20', limite: '02:00:00' },
+      { tipo: 'Pré-pausa: Pausa Ativo', limite: '02:00:00' },
+      { tipo: 'Pré-pausa: Pausa chat - BAC', limite: '02:00:00' },
+      { tipo: 'Pré-pausa: Pausa por Falha (Não atendeu chamada encaminhada)', limite: '02:00:00' },
+      { tipo: 'Pré-pausa: Pausa por Falha (Chamada rejeitada)', limite: '00:00:00' },
+      { tipo: 'Pré-pausa: Pós-vendas BAC', limite: '02:00:00' },
+      { tipo: 'Pré-pausa: Retorno ao Cliente', limite: '02:00:00' },
+      { tipo: 'Pré-pausa: Reunião', limite: '02:00:00' },
+      { tipo: 'Pré-pausa: Toilet', limite: '02:00:00' },
+      { tipo: 'Pré-pausa: Treinamento', limite: '02:00:00' },
+      { tipo: 'Pré-pausa: Troca de turno', limite: '02:00:00' },
+      { tipo: 'Reinício de Período', limite: '02:00:00' },
+      { tipo: 'Retorno ao Cliente', limite: '02:00:00' },
+      { tipo: 'Reunião', limite: '02:00:00' },
+      { tipo: 'Toilet', limite: '02:00:00' },
+      { tipo: 'Treinamento', limite: '02:00:00' },
+      { tipo: 'Troca de turno', limite: '02:00:00' },
+      { tipo: 'Laboral', limite: '00:25:00' },
+      { tipo: 'Pós-vendas BAC', limite: '02:00:00' },
+      { tipo: 'Atendimento_Presencial_Lojas', limite: '06:00:00' }
+    ];
+
     const TAB_META = {
       dashboard: ['Desempenho Individual', 'Home / Turismo / Desempenho Individual'],
       atendidas: ['Atendidas & Pesquisa', 'Home / Turismo / Atendidas & Pesquisa'],
@@ -747,6 +799,11 @@
         return Math.round(val);
       }
       const s = String(val).trim();
+      // Suporta formato D.HH:MM:SS (ex.: 0.00:10:59 ou 0.02:00:00)
+      const dayTimeMatch = s.match(/^(\d+)\.(\d{1,2}):(\d{2}):(\d{2})$/);
+      if (dayTimeMatch) {
+        return Number(dayTimeMatch[1]) * 86400 + Number(dayTimeMatch[2]) * 3600 + Number(dayTimeMatch[3]) * 60 + Number(dayTimeMatch[4]);
+      }
       const timeMatch = s.match(/(\d{1,3}):(\d{2})(?::(\d{2}))?/);
       if (timeMatch) {
         return Number(timeMatch[1]) * 3600 + Number(timeMatch[2]) * 60 + Number(timeMatch[3] || 0);
@@ -761,6 +818,8 @@
         return `${String(val.getHours()).padStart(2, '0')}:${String(val.getMinutes()).padStart(2, '0')}:${String(val.getSeconds()).padStart(2, '0')}`;
       }
       const s = String(val).trim();
+      const dayTimeMatch = s.match(/^\d+\.(\d{1,2}:\d{2}:\d{2})$/);
+      if (dayTimeMatch) return dayTimeMatch[1];
       const m = s.match(/(\d{1,2}:\d{2}(?::\d{2})?)/);
       return m ? m[1] : s;
     }
@@ -1454,6 +1513,7 @@
 
     state.depara = safeRead(STORAGE_KEY_DEPARA, []);
     state.limites = safeRead(STORAGE_KEY_LIMITES, []);
+    if (!state.limites.length) state.limites = DEFAULT_LIMITES.slice();
     renderConfig();
     updateStatus();
     renderAll();
