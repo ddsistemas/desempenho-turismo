@@ -669,19 +669,52 @@
   </div>
 
   <script>
-    // ===================== CONSTANTES & ESTADO GLOBAL =====================
-    const STORAGE_KEY_DEPARA = 'wfm_turismo_depara_v1';
-    const STORAGE_KEY_LIMITES = 'wfm_turismo_limites_v1';
-    const META_PESQUISA = 85;
-
-    const TAB_META = {
-      dashboard: { title: 'Desempenho Individual', breadcrumb: 'Home / Turismo / Desempenho Individual' },
-      atendidas: { title: 'Atendidas & Pesquisa', breadcrumb: 'Home / Turismo / Atendidas & Pesquisa' },
-      pausas:    { title: 'Pausas & Limites',     breadcrumb: 'Home / Turismo / Pausas & Limites' },
-      login:     { title: 'Login & Jornada',      breadcrumb: 'Home / Turismo / Login & Jornada' },
-      importar:  { title: 'Importar Dados',       breadcrumb: 'Home / Turismo / Importar Dados' },
-      cadastros: { title: 'Configurações (De/Para)', breadcrumb: 'Home / Turismo / Configurações' }
+  (() => {
+    'use strict';
+    const STORAGE_KEY_DEPARA='wfm_turismo_depara_v1';
+    const STORAGE_KEY_LIMITES='wfm_turismo_limites_v1';
+    const META_PESQUISA=85;
+    const TAB_META={
+      dashboard:['Desempenho Individual','Home / Turismo / Desempenho Individual'],
+      atendidas:['Atendidas & Pesquisa','Home / Turismo / Atendidas & Pesquisa'],
+      pausas:['Pausas & Limites','Home / Turismo / Pausas & Limites'],
+      login:['Login & Jornada','Home / Turismo / Login & Jornada'],
+      importar:['Importar Dados','Home / Turismo / Importar Dados'],
+      cadastros:['Configurações (De/Para)','Home / Turismo / Configurações']
     };
-
-    const MESES_PT = [
-      'Janeiro', 'Fever
+    const MESES_PT=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+    const bases={atendidas:[],login:[],pausas:[],pesquisa:[],depara:[],limites:[]};
+    const $=id=>document.getElementById(id);
+    let toastTimer=null;
+    function toast(msg){const el=$('toast'); if(!el)return; $('toast-msg').textContent=msg; el.classList.remove('hidden'); clearTimeout(toastTimer); toastTimer=setTimeout(hideToast,3500);}
+    window.hideToast=()=>{$('toast')?.classList.add('hidden'); clearTimeout(toastTimer);};
+    function safeRead(key,fallback){try{const v=JSON.parse(localStorage.getItem(key)||'null');return Array.isArray(v)?v:fallback;}catch{return fallback;}}
+    function saveConfig(){try{localStorage.setItem(STORAGE_KEY_DEPARA,JSON.stringify(bases.depara));localStorage.setItem(STORAGE_KEY_LIMITES,JSON.stringify(bases.limites));}catch{toast('Não foi possível salvar as configurações neste navegador.');}}
+    function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+    function renderConfig(){
+      const bd=$('tbody-depara'), bl=$('tbody-limites');
+      if(bd)bd.innerHTML=bases.depara.map((r,i)=>`<tr><td class="px-3 py-2"><input aria-label="Login" class="w-full border rounded px-2 py-1" data-field="login" data-index="${i}" value="${esc(r.login)}"></td><td class="px-3 py-2"><input aria-label="Nome completo" class="w-full border rounded px-2 py-1" data-field="nome" data-index="${i}" value="${esc(r.nome)}"></td><td class="px-3 py-2"><input aria-label="Supervisor" class="w-full border rounded px-2 py-1" data-field="supervisor" data-index="${i}" value="${esc(r.supervisor)}"></td><td class="px-3 py-2"><input aria-label="Horário" class="w-full border rounded px-2 py-1" data-field="horario" data-index="${i}" value="${esc(r.horario)}"></td><td class="px-3 py-2"><input aria-label="Setor" class="w-full border rounded px-2 py-1" data-field="setor" data-index="${i}" value="${esc(r.setor)}"></td><td class="px-3 py-2 text-center"><button class="text-red-600" data-remove="depara" data-index="${i}" aria-label="Excluir cadastro">✕</button></td></tr>`).join('');
+      if(bl)bl.innerHTML=bases.limites.map((r,i)=>`<tr><td class="px-3 py-2"><input aria-label="Tipo de pausa" class="w-full border rounded px-2 py-1" data-field="tipo" data-index="${i}" value="${esc(r.tipo)}"></td><td class="px-3 py-2"><input aria-label="Limite HH:MM:SS" placeholder="00:00:00" class="w-full border rounded px-2 py-1" data-field="limite" data-index="${i}" value="${esc(r.limite)}"></td><td class="px-3 py-2 text-center"><button class="text-red-600" data-remove="limites" data-index="${i}" aria-label="Excluir limite">✕</button></td></tr>`).join('');
+    }
+    window.addDeParaRow=()=>{bases.depara.push({login:'',nome:'',supervisor:'',horario:'',setor:''});saveConfig();renderConfig();};
+    window.addLimiteRow=()=>{bases.limites.push({tipo:'',limite:''});saveConfig();renderConfig();};
+    document.addEventListener('input',e=>{const t=e.target;if(!t.matches('[data-field]'))return;const i=Number(t.dataset.index),field=t.dataset.field;const group=t.closest('#tbody-depara')?'depara':'limites';if(bases[group][i]){bases[group][i][field]=t.value;saveConfig();}});
+    document.addEventListener('click',e=>{const b=e.target.closest('[data-remove]');if(!b)return;const group=b.dataset.remove;bases[group].splice(Number(b.dataset.index),1);saveConfig();renderConfig();});
+    function activateTab(tab){if(!TAB_META[tab])return;document.querySelectorAll('.tab-section').forEach(x=>x.classList.toggle('active',x.id===`tab-${tab}`));document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));$('page-title').textContent=TAB_META[tab][0];$('page-breadcrumb').textContent=TAB_META[tab][1];$('sidebar-nav').classList.add('hidden');$('sidebar-nav').classList.add('lg:flex');}
+    document.querySelectorAll('.nav-item[data-tab]').forEach(b=>b.addEventListener('click',()=>activateTab(b.dataset.tab)));
+    $('btn-mobile-menu')?.addEventListener('click',()=>$('sidebar-nav').classList.toggle('hidden'));
+    $('btn-reset-filters')?.addEventListener('click',()=>document.querySelectorAll('#filter-trimestre,#filter-mes,#filter-supervisor,#filter-setor,#filter-agente').forEach(x=>x.selectedIndex=0));
+    function updateStatus(){const total=Object.values(bases).reduce((n,a)=>n+a.length,0);$('base-status-badge').textContent=total?`${total} registros carregados`:'Aguardando dados';$('base-status-info').textContent=total?'Dados carregados nesta sessão.':'Importe os relatórios para iniciar a análise.';}
+    function setUploadStatus(type,msg){const map={atendidas:'status-upload-atendidas',login:'status-upload-login',pausas:'status-upload-pausas',pesquisa:'status-upload-pesquisa',depara:'status-upload-depara',limites:'status-upload-limites'};const el=$(map[type]);if(el)el.textContent=msg;}
+    window.handleFileUpload=async function(event,type){const file=event.target.files?.[0];if(!file)return;if(!window.XLSX){toast('Biblioteca de leitura indisponível. Verifique sua conexão.');return;}try{setUploadStatus(type,'Lendo arquivo...');const data=await file.arrayBuffer();const wb=XLSX.read(data,{type:'array',cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];const rows=XLSX.utils.sheet_to_json(ws,{defval:'',raw:false});bases[type]=rows;if(type==='depara'){bases.depara=rows.map(r=>({login:r.Login??r.login??'',nome:r['Nome Completo']??r.nome??'',supervisor:r.Supervisor??r.supervisor??'',horario:r.Horário??r.Horario??r.horario??'',setor:r.Setor??r.setor??''}));saveConfig();renderConfig();}if(type==='limites'){bases.limites=rows.map(r=>({tipo:r['Tipo de Pausa']??r.Tipo??r.tipo??'',limite:r.Limite??r.limite??''}));saveConfig();renderConfig();}setUploadStatus(type,`${rows.length} registros importados`);updateStatus();toast(`${file.name}: ${rows.length} registros importados.`);}catch(err){console.error(err);setUploadStatus(type,'Falha na importação');toast('Não foi possível ler o arquivo. Confira o formato e tente novamente.');}finally{event.target.value='';}};
+    function exportWorkbook(){if(!window.XLSX){toast('Biblioteca Excel indisponível.');return;}const wb=XLSX.utils.book_new();let count=0;for(const [key,rows] of Object.entries(bases)){if(rows.length){XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),key.slice(0,31));count++;}}if(!count){toast('Não há dados importados para exportar.');return;}XLSX.writeFile(wb,'desempenho_individual_turismo.xlsx');}
+    $('btn-export-excel')?.addEventListener('click',exportWorkbook);$('btn-export-excel-2')?.addEventListener('click',exportWorkbook);
+    $('btn-load-sample')?.addEventListener('click',()=>toast('Não há dados de exemplo embutidos neste arquivo. Importe os relatórios reais.'));
+    bases.depara=safeRead(STORAGE_KEY_DEPARA,[]);bases.limites=safeRead(STORAGE_KEY_LIMITES,[]);renderConfig();updateStatus();
+    document.querySelectorAll('[data-lucide]').forEach(()=>{});if(window.lucide?.createIcons)window.lucide.createIcons();
+    // Mantém os indicadores zerados até que exista uma rotina de consolidação baseada nas colunas reais dos relatórios.
+    const months=$('filter-mes');if(months&&months.options.length===1)MESES_PT.forEach((m,i)=>{const o=document.createElement('option');o.value=String(i+1);o.textContent=m;months.appendChild(o);});
+  })();
+  </script>
+</body>
+</html>
