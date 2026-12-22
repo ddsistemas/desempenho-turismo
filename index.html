@@ -970,7 +970,7 @@
 
       const totalResp = fPesq.length;
       const avgAting = totalResp > 0 ? fPesq.reduce((a, r) => a + r._atingimento, 0) / totalResp : 0;
-      const pctTransfAting = totalTransf > 0 ? (totalResp / totalTransf) * 100 : 0;
+      const pctTransferidas = totalAtend > 0 ? (totalTransf / totalAtend) * 100 : 0;
 
       const totalPausaSec = fPaus.reduce((a, r) => a + r._duracao, 0);
       const totalExcedSec = fPaus.reduce((a, r) => a + r._excedido, 0);
@@ -984,7 +984,7 @@
       if ($('kpi-tma')) $('kpi-tma').textContent = fmtMS(tmaMedio);
       if ($('kpi-pesquisa')) $('kpi-pesquisa').textContent = `${avgAting.toFixed(1)}%`;
       if ($('kpi-pesquisa-sub')) $('kpi-pesquisa-sub').textContent = `Meta: ${META_PESQUISA}% • ${totalResp.toLocaleString('pt-BR')} resp.`;
-      if ($('kpi-pesquisa-transf')) $('kpi-pesquisa-transf').textContent = `Transferidas: ${totalTransf.toLocaleString('pt-BR')} • ${pctTransfAting.toFixed(1)}% ating.`;
+      if ($('kpi-pesquisa-transf')) $('kpi-pesquisa-transf').textContent = `Transferidas: ${totalTransf.toLocaleString('pt-BR')} (${pctTransferidas.toFixed(0)}%)`;
       if ($('kpi-pausas')) $('kpi-pausas').textContent = fmtHM(totalPausaSec);
       if ($('kpi-pausas-sub')) $('kpi-pausas-sub').textContent = `Atraso/Excedido: ${fmtHMS(totalExcedSec)}`;
       if ($('kpi-login')) $('kpi-login').textContent = `${aderenciaLog.toFixed(1)}%`;
