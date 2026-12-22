@@ -1341,21 +1341,23 @@
 
     // ===================== INICIALIZAÇÃO & AUTO-CARREGAMENTO DO GITHUB =====================
     const AUTO_FILES = [
-      { type: 'depara',    candidates: ['dados/depara.xlsx', 'dados/depara.csv', 'depara.xlsx', 'depara.csv'] },
-      { type: 'limites',   candidates: ['dados/limites.xlsx', 'dados/limites.csv', 'limites.xlsx', 'limites.csv'] },
-      { type: 'atendidas', candidates: ['dados/atendidas.xlsx', 'dados/atendidas.xls', 'dados/atendidas.csv', 'atendidas.xlsx'] },
-      { type: 'pesquisa',  candidates: ['dados/pesquisa.xlsx', 'dados/pesquisa.xls', 'dados/pesquisa.csv', 'pesquisa.xlsx'] },
-      { type: 'pausas',    candidates: ['dados/pausas.xlsx', 'dados/pausas.xls', 'dados/pausas.csv', 'pausas.xlsx'] },
-      { type: 'login',     candidates: ['dados/login.xlsx', 'dados/login.xls', 'dados/login.csv', 'login.xlsx', 'login.csv'] }
+      { type: 'depara',    candidates: ['dados/depara.xlsx', 'dados/depara.csv', 'depara.xlsx', 'depara.csv', 'De para.xlsx', 'dados/De para.xlsx'] },
+      { type: 'limites',   candidates: ['dados/limites.xlsx', 'dados/limites.csv', 'limites.xlsx', 'limites.csv', 'Limite de pausas.xlsx', 'dados/Limite de pausas.xlsx'] },
+      { type: 'atendidas', candidates: ['dados/atendidas.xlsx', 'dados/atendidas.xls', 'dados/atendidas.csv', 'atendidas.xlsx', 'atendidas.xls', 'atendidas.csv', 'Atendidas.xlsx'] },
+      { type: 'pesquisa',  candidates: ['dados/pesquisa.xlsx', 'dados/pesquisa.xls', 'dados/pesquisa.csv', 'pesquisa.xlsx', 'pesquisa.xls', 'pesquisa.csv', 'Pesquisa.xlsx'] },
+      { type: 'pausas',    candidates: ['dados/pausas.xlsx', 'dados/pausas.xls', 'dados/pausas.csv', 'pausas.xlsx', 'pausas.xls', 'pausas.csv', 'Pausas.xlsx'] },
+      { type: 'login',     candidates: ['dados/login.xlsx', 'dados/login.xls', 'dados/login.csv', 'login.xlsx', 'login.xls', 'login.csv', 'Login.xlsx', 'Login.csv'] }
     ];
 
     async function autoLoadFromGitHub() {
       if (!window.XLSX || location.protocol === 'file:') return;
       let loadedCount = 0;
       for (const item of AUTO_FILES) {
+        let found = false;
         for (const path of item.candidates) {
           try {
-            const resp = await fetch(`${path}?v=${Date.now()}`);
+            const url = `${encodeURI(path)}?v=${Date.now()}`;
+            const resp = await fetch(url);
             if (!resp.ok) continue;
             const buf = await resp.arrayBuffer();
             const wb = XLSX.read(buf, { type: 'array', cellDates: true });
@@ -1364,15 +1366,21 @@
             processRowsForType(item.type, rows);
             setUploadStatus(item.type, `${state[item.type].length} reg. (GitHub)`, true);
             loadedCount++;
+            found = true;
             break;
-          } catch {}
+          } catch (err) {
+            console.warn('Falha ao tentar carregar:', path, err);
+          }
         }
+        if (!found) setUploadStatus(item.type, 'Não achou no GitHub', false);
       }
       if (loadedCount > 0) {
         populateFilters();
         updateStatus();
         renderAll();
         toast(`${loadedCount} base(s) carregada(s) automaticamente do GitHub!`, 'success');
+      } else {
+        toast('Nenhuma base encontrada em dados/ ou na raiz do GitHub. Confira os nomes dos arquivos.', 'error');
       }
     }
 
