@@ -708,7 +708,42 @@
         const found = keys.find(k => normKey(k) === target);
         if (found !== undefined && row[found] !== '') return row[found];
       }
+      for (const c of candidates) {
+        const target = normKey(c);
+        if (target.length < 4) continue;
+        const found = keys.find(k => normKey(k).includes(target));
+        if (found !== undefined && row[found] !== '') return row[found];
+      }
       return fallback;
+    }
+
+    function toSeconds(val) {
+      if (val === null || val === undefined || val === '') return 0;
+      if (val instanceof Date && !isNaN(val)) {
+        return val.getHours() * 3600 + val.getMinutes() * 60 + val.getSeconds();
+      }
+      if (typeof val === 'number') {
+        if (val > 0 && val < 1) return Math.round(val * 86400);
+        if (val >= 1 && val < 100 && !Number.isInteger(val)) return Math.round((val % 1) * 86400);
+        return Math.round(val);
+      }
+      const s = String(val).trim();
+      const timeMatch = s.match(/(\d{1,3}):(\d{2})(?::(\d{2}))?/);
+      if (timeMatch) {
+        return Number(timeMatch[1]) * 3600 + Number(timeMatch[2]) * 60 + Number(timeMatch[3] || 0);
+      }
+      const n = Number(s.replace(',', '.'));
+      return isNaN(n) ? 0 : Math.round(n);
+    }
+
+    function extractTimeStr(val) {
+      if (!val && val !== 0) return '';
+      if (val instanceof Date && !isNaN(val)) {
+        return `${String(val.getHours()).padStart(2, '0')}:${String(val.getMinutes()).padStart(2, '0')}:${String(val.getSeconds()).padStart(2, '0')}`;
+      }
+      const s = String(val).trim();
+      const m = s.match(/(\d{1,2}:\d{2}(?::\d{2})?)/);
+      return m ? m[1] : s;
     }
 
     // Conversão robusta de data (Date, serial do Excel ou string BR/ISO)
@@ -1201,9 +1236,12 @@
           const mapped = allRows.map(r => {
             const dt = getField(r, ['Data', 'Data de Atendimento', 'Data Inicial da Chamada']);
             const meta = findAgentMeta(getField(r, ['Nome completo', 'Agente']));
-            const nota = Number(String(getField(r, ['Resposta1', 'Nota'], 0)).replace(',', '.')) || 0;
-            let ating = Number(String(getField(r, ['%Atingimento', 'Atingimento'], '')).replace('%', '').replace(',', '.'));
-            if (isNaN(ating)) ating = nota >= 9 ? 100 : 0;
+            const rawNota = getField(r, ['Resposta1', 'Resposta 1', 'Resposta', 'Nota', 'Avaliação', 'Avaliacao'], '');
+            const notaMatch = String(rawNota).replace(',', '.').match(/-?\d+(\.\d+)?/);
+            const nota = notaMatch ? Number(notaMatch[0]) : 0;
+            const rawAting = String(getField(r, ['%Atingimento', 'Atingimento', '% Atingimento'], '')).replace('%', '').replace(',', '.').trim();
+            let ating = rawAting !== '' ? Number(rawAting) : NaN;
+            if (isNaN(ating)) ating = nota >= 9 ? 100 : (nota >= 4 && nota <= 5 ? 100 : 0);
             else if (ating > 0 && ating <= 1) ating *= 100;
             return {
               _dataStr: formatDateBR(dt), _mes: extractMonthLabel(dt), _trimestre: extractQuarterLabel(dt),
@@ -1218,9 +1256,14 @@
             const dt = getField(r, ['Data', 'Início', 'Inicio']);
             const meta = findAgentMeta(getField(r, ['Nome completo', 'Agente']));
             const tipo = String(getField(r, ['Tipo Evento', 'Tipo de pausa', 'Tipo'])).trim();
-            const dur = toSeconds(getField(r, ['Duração', 'Duracao']));
+            let dur = toSeconds(getField(r, ['Duração', 'Duracao', 'Tempo de Pausa', 'Tempo']));
+            if (dur === 0) {
+              const iniSec = toSeconds(getField(r, ['Início', 'Inicio']));
+              const fimSec = toSeconds(getField(r, ['Fim', 'Final']));
+              if (fimSec > iniSec) dur = fimSec - iniSec;
+            }
             const lim = toSeconds(getField(r, ['Limite'])) || getPauseLimitSec(tipo);
-            const exc = lim > 0 && dur > lim ? dur - lim : toSeconds(getField(r, ['Atraso']));
+            const exc = lim > 0 && dur > lim ? dur - lim : toSeconds(getField(r, ['Atraso', 'Excedido']));
             return {
               _dataStr: formatDateBR(dt), _mes: extractMonthLabel(dt), _trimestre: extractQuarterLabel(dt),
               _agente: meta.nome, _supervisor: String(getField(r, ['Supervisor'], meta.supervisor)), _setor: meta.setor,
@@ -1232,14 +1275,24 @@
           const mapped = allRows.map(r => {
             const dt = getField(r, ['Data']);
             const meta = findAgentMeta(getField(r, ['Nome do agente', 'Nome completo', 'Agente']));
+            const prevRaw = getField(r, ['Horário', 'Horario'], meta.horario);
+            const loginRaw = getField(r, ['Login']);
+            const logoffRaw = getField(r, ['Logoff']);
+            const prevSec = toSeconds(prevRaw);
+            const loginSec = toSeconds(loginRaw);
+            const logoffSec = toSeconds(logoffRaw);
+            let dur = toSeconds(getField(r, ['Duração segundos', 'Duração', 'Duracao']));
+            if (dur === 0 && logoffSec > loginSec) dur = logoffSec - loginSec;
+            let atraso = toSeconds(getField(r, ['Total atraso', 'Atraso']));
+            if (atraso === 0 && prevSec > 0 && loginSec > prevSec) atraso = loginSec - prevSec;
             return {
               _dataStr: formatDateBR(dt), _mes: extractMonthLabel(dt), _trimestre: extractQuarterLabel(dt),
               _agente: meta.nome, _supervisor: String(getField(r, ['Supervisor'], meta.supervisor)), _setor: meta.setor,
-              _horarioPrevisto: String(getField(r, ['Horário', 'Horario'], meta.horario)),
-              _login: String(getField(r, ['Login'])),
-              _logoff: String(getField(r, ['Logoff'])),
-              _duracao: toSeconds(getField(r, ['Duração segundos', 'Duração', 'Duracao'])),
-              _atraso: toSeconds(getField(r, ['Total atraso', 'Atraso']))
+              _horarioPrevisto: extractTimeStr(prevRaw),
+              _login: extractTimeStr(loginRaw),
+              _logoff: extractTimeStr(logoffRaw),
+              _duracao: dur,
+              _atraso: atraso
             };
           });
           state.login = state.login.concat(mapped);
