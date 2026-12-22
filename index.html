@@ -903,25 +903,15 @@
       return hit ? toSeconds(hit.limite) : 0;
     }
 
-    // Apenas estas pausas contabilizam atraso/excedido
-    const PAUSAS_COM_ATRASO = new Set([
-      'pausa - 10-1',
-      'pausa - 10-2',
-      'pausa 10-1',
-      'pausa 10-2',
-      'alimentacao - 20'
-    ]);
-
-    function isPauseWithDelay(tipo) {
-      return PAUSAS_COM_ATRASO.has(normKey(tipo));
-    }
-
     function recalculatePauses() {
       if (!state.pausas.length) return;
       state.pausas = state.pausas.map(p => {
-        const lim = getPauseLimitSec(p._tipo);
-        // Calcula atraso apenas para as pausas permitidas
-        const atraso = isPauseWithDelay(p._tipo) && lim > 0 && p._duracao > lim ? p._duracao - lim : 0;
+        const key = normKey(p._tipo);
+        const hit = state.limites.find(l => normKey(l.tipo) === key);
+        const lim = hit ? toSeconds(hit.limite) : 0;
+        // Fórmula exata do Excel: SE(Duração > Limite; Duração - Limite; "00:00:00")
+        // (inclui Pausa 20 e Pausas por Falha com limite 00:00:00)
+        const atraso = hit && p._duracao > lim ? p._duracao - lim : 0;
         return { ...p, _limite: lim, _excedido: atraso };
       });
     }
@@ -1376,8 +1366,9 @@
           }
           // Fórmula coluna H (PROCV): busca o limite pelo Tipo Evento na tabela Limite de Pausas
           const lim = getPauseLimitSec(tipo) || toSeconds(getField(r, ['Limite', 'Tempo Limite']));
-          // Fórmula coluna I: calcula atraso apenas para Pausa - 10-1, Pausa - 10-2, Pausa 10-1, Pausa 10-2 e Alimentação - 20
-          const exc = isPauseWithDelay(tipo) && lim > 0 && dur > lim ? dur - lim : 0;
+          // Fórmula coluna I: SE(Duração > Limite; Duração - Limite; "00:00:00")
+          const hitLim = state.limites.find(l => normKey(l.tipo) === normKey(tipo));
+          const exc = hitLim && dur > lim ? dur - lim : 0;
           return {
             _dataStr: formatDateBR(dt), _mes: extractMonthLabel(dt), _trimestre: extractQuarterLabel(dt),
             _agente: meta.nome, _supervisor: String(getField(r, ['Supervisor'], meta.supervisor)), _setor: meta.setor,
