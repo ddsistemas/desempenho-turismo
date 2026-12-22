@@ -1148,15 +1148,24 @@
       const pausasResumo = [...mapPausAg.values()].sort((a, b) => b.atraso - a.atraso);
       if ($('badge-count-pausas-resumo')) $('badge-count-pausas-resumo').textContent = `${pausasResumo.length} agentes`;
       if ($('tbody-pausas-resumo')) {
-        $('tbody-pausas-resumo').innerHTML = pausasResumo.length
-          ? pausasResumo.map(a => `
+        if (pausasResumo.length) {
+          const totalDurResumo = pausasResumo.reduce((acc, a) => acc + a.duracao, 0);
+          const totalAtrResumo = pausasResumo.reduce((acc, a) => acc + a.atraso, 0);
+          $('tbody-pausas-resumo').innerHTML = pausasResumo.map(a => `
             <tr class="hover:bg-slate-50">
               <td class="px-4 py-2.5 font-medium text-slate-900">${esc(a.agente)}</td>
               <td class="px-4 py-2.5 text-slate-500">${esc(a.supervisor)}</td>
               <td class="px-4 py-2.5 text-right font-semibold">${fmtHMS(a.duracao)}</td>
               <td class="px-4 py-2.5 text-right font-semibold ${a.atraso > 0 ? 'text-red-600' : 'text-slate-700'}">${fmtHMS(a.atraso)}</td>
-            </tr>`).join('')
-          : `<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Sem dados de pausas para o filtro atual.</td></tr>`;
+            </tr>`).join('') + `
+            <tr class="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300">
+              <td class="px-4 py-2.5" colspan="2">Total Geral</td>
+              <td class="px-4 py-2.5 text-right">${fmtHMS(totalDurResumo)}</td>
+              <td class="px-4 py-2.5 text-right text-red-700">${fmtHMS(totalAtrResumo)}</td>
+            </tr>`;
+        } else {
+          $('tbody-pausas-resumo').innerHTML = `<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Sem dados de pausas para o filtro atual.</td></tr>`;
+        }
       }
       if ($('tbody-pausas')) $('tbody-pausas').innerHTML = fPaus.slice(0, 200).map(r => `
         <tr class="hover:bg-slate-50">
@@ -1358,6 +1367,7 @@
           };
         });
         state.pausas = state.pausas.concat(mapped);
+        recalculatePauses();
       } else if (type === 'login') {
         if (allRows.length) console.log('Colunas detectadas em Login:', Object.keys(allRows[0]));
         const mapped = allRows.map(r => {
