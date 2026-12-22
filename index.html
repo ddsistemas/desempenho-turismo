@@ -1219,18 +1219,19 @@
         });
         state.pesquisa = state.pesquisa.concat(mapped);
       } else if (type === 'pausas') {
+        if (allRows.length) console.log('Colunas detectadas em Pausas:', Object.keys(allRows[0]));
         const mapped = allRows.map(r => {
-          const dt = getField(r, ['Data', 'Início', 'Inicio']);
-          const meta = findAgentMeta(getField(r, ['Nome completo', 'Agente']));
-          const tipo = String(getField(r, ['Tipo Evento', 'Tipo de pausa', 'Tipo'])).trim();
-          let dur = toSeconds(getField(r, ['Duração', 'Duracao', 'Tempo de Pausa', 'Tempo']));
+          const dt = getField(r, ['Data', 'Início', 'Inicio', 'Data Início', 'Data Inicio']);
+          const meta = findAgentMeta(getField(r, ['Nome completo', 'Nome do agente', 'Agente', 'Operador', 'Nome']));
+          const tipo = String(getField(r, ['Tipo Evento', 'Tipo de pausa', 'Tipo Pausa', 'Pausa', 'Evento', 'Motivo', 'Tipo'])).trim();
+          let dur = toSeconds(getField(r, ['Duração', 'Duracao', 'Duração Total', 'Duracao Total', 'Tempo de Pausa', 'Tempo Pausa', 'Tempo Total', 'Tempo', 'Total']));
           if (dur === 0) {
-            const iniSec = toSeconds(getField(r, ['Início', 'Inicio']));
-            const fimSec = toSeconds(getField(r, ['Fim', 'Final']));
+            const iniSec = toSeconds(getField(r, ['Início', 'Inicio', 'Hora Início', 'Hora Inicio', 'Entrada']));
+            const fimSec = toSeconds(getField(r, ['Fim', 'Final', 'Hora Fim', 'Hora Final', 'Saída', 'Saida']));
             if (fimSec > iniSec) dur = fimSec - iniSec;
           }
-          const lim = toSeconds(getField(r, ['Limite'])) || getPauseLimitSec(tipo);
-          const exc = lim > 0 && dur > lim ? dur - lim : toSeconds(getField(r, ['Atraso', 'Excedido']));
+          const lim = toSeconds(getField(r, ['Limite', 'Tempo Limite'])) || getPauseLimitSec(tipo);
+          const exc = lim > 0 && dur > lim ? dur - lim : toSeconds(getField(r, ['Atraso', 'Excedido', 'Excedente', 'Tempo Excedido', 'Atraso Pausa']));
           return {
             _dataStr: formatDateBR(dt), _mes: extractMonthLabel(dt), _trimestre: extractQuarterLabel(dt),
             _agente: meta.nome, _supervisor: String(getField(r, ['Supervisor'], meta.supervisor)), _setor: meta.setor,
@@ -1239,18 +1240,19 @@
         });
         state.pausas = state.pausas.concat(mapped);
       } else if (type === 'login') {
+        if (allRows.length) console.log('Colunas detectadas em Login:', Object.keys(allRows[0]));
         const mapped = allRows.map(r => {
-          const dt = getField(r, ['Data']);
-          const meta = findAgentMeta(getField(r, ['Nome do agente', 'Nome completo', 'Agente']));
-          const prevRaw = getField(r, ['Horário', 'Horario'], meta.horario);
-          const loginRaw = getField(r, ['Login']);
-          const logoffRaw = getField(r, ['Logoff']);
+          const dt = getField(r, ['Data', 'Data Login', 'Data Referência', 'Dia']);
+          const meta = findAgentMeta(getField(r, ['Nome do agente', 'Nome completo', 'Agente', 'Operador', 'Nome', 'Login Agente']));
+          const prevRaw = getField(r, ['Horário', 'Horario', 'Horário Previsto', 'Horario Previsto', 'Escala', 'Entrada Prevista'], meta.horario);
+          const loginRaw = getField(r, ['Login', 'Logon', 'Hora Login', 'Entrada', 'Primeiro Login']);
+          const logoffRaw = getField(r, ['Logoff', 'Logout', 'Hora Logoff', 'Saída', 'Saida', 'Último Logoff', 'Ultimo Logoff']);
           const prevSec = toSeconds(prevRaw);
           const loginSec = toSeconds(loginRaw);
           const logoffSec = toSeconds(logoffRaw);
-          let dur = toSeconds(getField(r, ['Duração segundos', 'Duração', 'Duracao']));
+          let dur = toSeconds(getField(r, ['Duração segundos', 'Duração', 'Duracao', 'Tempo Logado', 'Total Logado', 'Jornada']));
           if (dur === 0 && logoffSec > loginSec) dur = logoffSec - loginSec;
-          let atraso = toSeconds(getField(r, ['Total atraso', 'Atraso']));
+          let atraso = toSeconds(getField(r, ['Total atraso', 'Atraso', 'Atraso Login', 'Tempo Atraso', 'Dif', 'Diferença']));
           if (atraso === 0 && prevSec > 0 && loginSec > prevSec) atraso = loginSec - prevSec;
           return {
             _dataStr: formatDateBR(dt), _mes: extractMonthLabel(dt), _trimestre: extractQuarterLabel(dt),
@@ -1340,13 +1342,14 @@
     });
 
     // ===================== INICIALIZAÇÃO & AUTO-CARREGAMENTO DO GITHUB =====================
+    const RAW_BASE = 'https://raw.githubusercontent.com/ddsistemas/desempenho-turismo/main/';
     const AUTO_FILES = [
-      { type: 'atendidas', candidates: ['Atendidas.xls', 'Atendidas.xlsx', 'atendidas.xls', 'atendidas.xlsx', 'dados/Atendidas.xls', 'dados/atendidas.xlsx', 'atendidas.csv'] },
-      { type: 'pesquisa',  candidates: ['Pesquisa.xls', 'Pesquisa.xlsx', 'pesquisa.xls', 'pesquisa.xlsx', 'dados/Pesquisa.xls', 'dados/pesquisa.xlsx', 'pesquisa.csv'] },
-      { type: 'pausas',    candidates: ['Pausas.xls', 'Pausas.xlsx', 'pausas.xls', 'pausas.xlsx', 'dados/Pausas.xls', 'dados/pausas.xlsx', 'pausas.csv'] },
-      { type: 'login',     candidates: ['Login.xls', 'Login.xlsx', 'Login.csv', 'login.xls', 'login.xlsx', 'login.csv', 'dados/login.csv', 'dados/login.xlsx'] },
-      { type: 'depara',    candidates: ['De para.xlsx', 'De para.xls', 'depara.xlsx', 'depara.csv', 'dados/depara.xlsx', 'dados/depara.csv'] },
-      { type: 'limites',   candidates: ['Limite de pausas.xlsx', 'Limite de pausas.xls', 'limites.xlsx', 'limites.csv', 'dados/limites.xlsx', 'dados/limites.csv'] }
+      { type: 'atendidas', candidates: ['Atendidas.xls', 'Atendidas.xlsx', 'atendidas.xls', 'atendidas.xlsx', 'dados/Atendidas.xls', 'dados/atendidas.xlsx', 'atendidas.csv', `${RAW_BASE}Atendidas.xls`, `${RAW_BASE}Atendidas.xlsx`] },
+      { type: 'pesquisa',  candidates: ['Pesquisa.xls', 'Pesquisa.xlsx', 'pesquisa.xls', 'pesquisa.xlsx', 'dados/Pesquisa.xls', 'dados/pesquisa.xlsx', 'pesquisa.csv', `${RAW_BASE}Pesquisa.xls`, `${RAW_BASE}Pesquisa.xlsx`] },
+      { type: 'pausas',    candidates: ['Pausas.xls', 'Pausas.xlsx', 'pausas.xls', 'pausas.xlsx', 'dados/Pausas.xls', 'dados/pausas.xlsx', 'pausas.csv', `${RAW_BASE}Pausas.xls`, `${RAW_BASE}Pausas.xlsx`] },
+      { type: 'login',     candidates: ['Login.xls', 'Login.xlsx', 'Login.csv', 'login.xls', 'login.xlsx', 'login.csv', 'dados/login.csv', 'dados/login.xlsx', `${RAW_BASE}Login.xls`, `${RAW_BASE}Login.csv`] },
+      { type: 'depara',    candidates: ['De para.xlsx', 'De para.xls', 'depara.xlsx', 'depara.csv', 'dados/depara.xlsx', 'dados/depara.csv', `${RAW_BASE}De%20para.xlsx`] },
+      { type: 'limites',   candidates: ['Limite de pausas.xlsx', 'Limite de pausas.xls', 'limites.xlsx', 'limites.csv', 'dados/limites.xlsx', 'dados/limites.csv', `${RAW_BASE}Limite%20de%20pausas.xlsx`] }
     ];
 
     async function autoLoadFromGitHub() {
@@ -1354,11 +1357,15 @@
       let loadedCount = 0;
       for (const item of AUTO_FILES) {
         let found = false;
+        let lastErr = '';
         for (const path of item.candidates) {
           try {
-            const url = `${encodeURI(path)}?v=${Date.now()}`;
+            const url = path.startsWith('http') ? `${path}?v=${Date.now()}` : `${encodeURI(path)}?v=${Date.now()}`;
             const resp = await fetch(url);
-            if (!resp.ok) continue;
+            if (!resp.ok) {
+              lastErr = `HTTP ${resp.status}`;
+              continue;
+            }
             const buf = await resp.arrayBuffer();
             const wb = XLSX.read(buf, { type: 'array', cellDates: true });
             const ws = wb.Sheets[wb.SheetNames[0]];
@@ -1369,10 +1376,11 @@
             found = true;
             break;
           } catch (err) {
+            lastErr = err?.message || 'Erro';
             console.warn('Falha ao tentar carregar:', path, err);
           }
         }
-        if (!found) setUploadStatus(item.type, 'Não achou no GitHub', false);
+        if (!found) setUploadStatus(item.type, lastErr ? `Não achou (${lastErr})` : 'Não achou no GitHub', false);
       }
       if (loadedCount > 0) {
         populateFilters();
@@ -1380,7 +1388,7 @@
         renderAll();
         toast(`${loadedCount} base(s) carregada(s) automaticamente do GitHub!`, 'success');
       } else {
-        toast('Nenhuma base encontrada em dados/ ou na raiz do GitHub. Confira os nomes dos arquivos.', 'error');
+        toast('Nenhuma base encontrada no GitHub. Abra a aba Importar Dados para ver o status.', 'error');
       }
     }
 
