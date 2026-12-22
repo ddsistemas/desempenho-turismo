@@ -1,1190 +1,123 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Desempenho Individual - Turismo | Clube Bancorbrás</title>
-
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-
-  <!-- Google Fonts: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-
-  <!-- Chart.js -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-  <!-- SheetJS (xlsx) -->
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-
-  <style>
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #f4f6f9;
-      color: #0f172a;
-    }
-    ::-webkit-scrollbar { width: 7px; height: 7px; }
-    ::-webkit-scrollbar-track { background: #f1f5f9; }
-    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-
-    .nav-item.active {
-      background-color: #2563eb;
-      color: #ffffff;
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
-    }
-    .nav-item:not(.active):hover {
-      background-color: rgba(255, 255, 255, 0.08);
-      color: #f8fafc;
-    }
-    .tab-section { display: none; }
-    .tab-section.active {
-      display: block;
-      animation: fadeIn 0.2s ease-out;
-    }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-  </style>
-</head>
-<body class="min-h-screen flex flex-col lg:flex-row">
-
-  <!-- ===================== SIDEBAR ESQUERDA ===================== -->
-  <aside class="w-full lg:w-64 bg-[#1e293b] text-slate-300 flex flex-col shrink-0 lg:min-h-screen sticky top-0 z-30">
-    <div class="px-5 py-5 border-b border-slate-700/60 flex items-center justify-between lg:justify-start gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-lg shadow-blue-600/30">
-          <i data-lucide="headset" class="w-5 h-5"></i>
-        </div>
-        <div>
-          <p class="text-white font-bold text-sm leading-tight">Individual Turismo</p>
-          <p class="text-[11px] text-slate-400">Desempenho Individual</p>
-        </div>
-      </div>
-      <button id="btn-mobile-menu" class="lg:hidden p-2 rounded-lg text-slate-300 hover:bg-slate-700/60">
-        <i data-lucide="menu" class="w-5 h-5"></i>
-      </button>
-    </div>
-
-    <nav id="sidebar-nav" class="hidden lg:flex flex-col flex-1 px-3 py-4 gap-1">
-      <p class="px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Monitoramento</p>
-
-      <button data-tab="dashboard" class="nav-item active flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-left">
-        <i data-lucide="trending-up" class="w-4 h-4 shrink-0"></i>
-        <span>Desempenho Individual</span>
-      </button>
-
-      <button data-tab="atendidas" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-left">
-        <i data-lucide="phone-call" class="w-4 h-4 shrink-0"></i>
-        <span>Atendidas &amp; Pesquisa</span>
-      </button>
-
-      <button data-tab="pausas" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-left">
-        <i data-lucide="pause-circle" class="w-4 h-4 shrink-0"></i>
-        <span>Pausas &amp; Limites</span>
-      </button>
-
-      <button data-tab="login" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-left">
-        <i data-lucide="lock" class="w-4 h-4 shrink-0"></i>
-        <span>Login &amp; Jornada</span>
-      </button>
-
-      <p class="px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-400 mt-5 mb-1">Dados &amp; Regras</p>
-
-      <button data-tab="importar" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-left">
-        <i data-lucide="download" class="w-4 h-4 shrink-0"></i>
-        <span>Importar Dados</span>
-      </button>
-
-      <button data-tab="cadastros" class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-left">
-        <i data-lucide="settings" class="w-4 h-4 shrink-0"></i>
-        <span>Configurações (De/Para)</span>
-      </button>
-
-      <div class="mt-auto pt-4 border-t border-slate-700/60 px-2 pb-2">
-        <div class="flex items-center justify-between text-xs mb-1">
-          <span class="text-slate-400">Status da Base</span>
-          <span id="base-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300">Exemplo 3º Tri</span>
-        </div>
-        <p id="base-status-info" class="text-[11px] text-slate-400 leading-snug">Carregando base...</p>
-        <p class="text-[10px] text-slate-500 mt-1">Processamento 100% local</p>
-      </div>
-    </nav>
-  </aside>
-
-  <!-- ===================== CONTEÚDO PRINCIPAL ===================== -->
-  <div class="flex-1 flex flex-col min-w-0">
-
-    <!-- Cabeçalho Superior -->
-    <header class="bg-white border-b border-slate-200 px-5 lg:px-8 py-4">
-      <div class="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <!-- Espaçador à esquerda para equilibrar a centralização no desktop -->
-        <div class="hidden sm:block sm:w-48 shrink-0"></div>
-
-        <!-- Título Centralizado -->
-        <div class="text-center flex-1">
-          <h1 id="page-title" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Desempenho Individual</h1>
-          <p id="page-breadcrumb" class="text-xs text-slate-500 mt-0.5">Home / Turismo / Desempenho Individual</p>
-        </div>
-
-        <!-- Logo Clube Bancorbrás ampliado (SVG inline) -->
-        <div class="flex items-center justify-center sm:justify-end gap-3 shrink-0 sm:w-48" aria-label="Clube Bancorbrás">
-          <svg width="56" height="56" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M22 10C30 4 42 6 44 14C36 20 24 18 22 10Z" fill="#8B3DFF"/>
-            <path d="M52 22C58 30 56 42 48 44C42 36 44 24 52 22Z" fill="#F97316"/>
-            <path d="M42 54C34 60 22 58 20 50C28 44 40 46 42 54Z" fill="#C6F000"/>
-            <path d="M12 42C6 34 8 22 16 20C22 28 20 40 12 42Z" fill="#00D2B8"/>
-          </svg>
-          <div class="leading-none">
-            <div class="text-[28px] font-extrabold tracking-tight text-[#1E2CE6] lowercase" style="letter-spacing: -0.02em;">clube</div>
-            <div class="text-[12px] font-bold tracking-[0.22em] text-[#1E2CE6] uppercase mt-0.5">BANCORBRÁS</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Filtros Globais -->
-      <div class="mt-4 flex flex-wrap items-end gap-3">
-        <div class="flex flex-col">
-          <label for="filter-trimestre" class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Trimestre</label>
-          <select id="filter-trimestre" class="h-9 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 focus:border-blue-500 focus:outline-none min-w-[140px]">
-            <option value="Todos">Todos os Trimestres</option>
-          </select>
-        </div>
-
-        <div class="flex flex-col">
-          <label for="filter-mes" class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Mês</label>
-          <select id="filter-mes" class="h-9 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 focus:border-blue-500 focus:outline-none min-w-[140px]">
-            <option value="Todos">Todos os Meses</option>
-          </select>
-        </div>
-
-        <div class="flex flex-col">
-          <label for="filter-supervisor" class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Supervisor</label>
-          <select id="filter-supervisor" class="h-9 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 focus:border-blue-500 focus:outline-none min-w-[160px]">
-            <option value="Todos">Todos Supervisores</option>
-          </select>
-        </div>
-
-        <div class="flex flex-col">
-          <label for="filter-setor" class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Setor</label>
-          <select id="filter-setor" class="h-9 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 focus:border-blue-500 focus:outline-none min-w-[140px]">
-            <option value="Todos">Todos Setores</option>
-          </select>
-        </div>
-
-        <div class="flex flex-col flex-1 min-w-[190px] max-w-[280px]">
-          <label for="filter-agente" class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Agente</label>
-          <select id="filter-agente" class="h-9 rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 focus:border-blue-500 focus:outline-none">
-            <option value="Todos">Todos Agentes</option>
-          </select>
-        </div>
-
-        <button id="btn-reset-filters" title="Limpar filtros" class="h-9 w-9 rounded-xl border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 flex items-center justify-center transition">
-          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-        </button>
-
-        <button id="btn-export-excel" class="ml-auto h-9 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-2 transition shadow-sm">
-          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-          <span>Exportar Excel</span>
-        </button>
-      </div>
-    </header>
-
-    <!-- Área Principal -->
-    <main class="flex-1 p-5 lg:p-7 space-y-6">
-
-      <!-- ============ ABA 1: DASHBOARD ============ -->
-      <section id="tab-dashboard" class="tab-section active space-y-6">
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
-          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:shadow-md transition">
-            <div class="flex items-start justify-between gap-2">
-              <p class="text-xs font-semibold text-slate-500">Atendidas</p>
-              <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                <i data-lucide="phone-incoming" class="w-4 h-4"></i>
-              </div>
-            </div>
-            <p id="kpi-atendidas" class="text-2xl font-extrabold text-slate-900 mt-2 tracking-tight">0</p>
-            <p id="kpi-atendidas-sub" class="text-xs text-emerald-600 font-medium mt-1">▲ +4,2% vs mês anterior</p>
-          </div>
-
-          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:shadow-md transition">
-            <div class="flex items-start justify-between gap-2">
-              <p class="text-xs font-semibold text-slate-500">TMA</p>
-              <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                <i data-lucide="timer" class="w-4 h-4"></i>
-              </div>
-            </div>
-            <p id="kpi-tma" class="text-2xl font-extrabold text-slate-900 mt-2 tracking-tight">00:00</p>
-            <p id="kpi-tma-sub" class="text-xs text-slate-500 mt-1"><span class="text-emerald-600 font-medium">▼ -12s</span> Conv + Hold + Pós</p>
-          </div>
-
-          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:shadow-md transition">
-            <div class="flex items-start justify-between gap-2">
-              <p class="text-xs font-semibold text-slate-500">% Atingimento Pesquisa</p>
-              <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                <i data-lucide="smile" class="w-4 h-4"></i>
-              </div>
-            </div>
-            <p id="kpi-pesquisa" class="text-2xl font-extrabold text-slate-900 mt-2 tracking-tight">0.0%</p>
-            <p id="kpi-pesquisa-sub" class="text-xs text-slate-500 mt-1">Meta: 85% • 0 resp.</p>
-            <p id="kpi-pesquisa-transf" class="text-xs font-semibold text-blue-600 mt-0.5">Transferidas: 0 • 0.0% ating.</p>
-          </div>
-
-          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:shadow-md transition">
-            <div class="flex items-start justify-between gap-2">
-              <p class="text-xs font-semibold text-slate-500">Total de Pausas</p>
-              <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                <i data-lucide="coffee" class="w-4 h-4"></i>
-              </div>
-            </div>
-            <p id="kpi-pausas" class="text-2xl font-extrabold text-slate-900 mt-2 tracking-tight">0h 00m</p>
-            <p id="kpi-pausas-sub" class="text-xs text-red-600 font-medium mt-1">Atraso/Excedido: 00:00:00</p>
-          </div>
-
-          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:shadow-md transition">
-            <div class="flex items-start justify-between gap-2">
-              <p class="text-xs font-semibold text-slate-500">% Aderência Login</p>
-              <div class="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
-                <i data-lucide="clock" class="w-4 h-4"></i>
-              </div>
-            </div>
-            <p id="kpi-login" class="text-2xl font-extrabold text-slate-900 mt-2 tracking-tight">0.0%</p>
-            <p id="kpi-login-sub" class="text-xs text-red-600 font-medium mt-1">Atrasos: 00:00:00 (0 oc.)</p>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
-          <div class="xl:col-span-7 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-            <div class="flex items-center justify-between mb-4">
-              <div>
-                <h2 class="text-sm font-bold text-slate-900">Evolução Diária de Atendidas vs. Nota de Pesquisa</h2>
-                <p class="text-xs text-slate-500">Volume atendido (barras) e satisfação média (linha)</p>
-              </div>
-              <span class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-[11px] font-semibold">Eixo duplo</span>
-            </div>
-            <div class="h-64">
-              <canvas id="chart-evolucao"></canvas>
-            </div>
-          </div>
-
-          <div class="xl:col-span-5 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-            <div class="flex items-center justify-between mb-4">
-              <div>
-                <h2 class="text-sm font-bold text-slate-900">Top Agentes por Satisfação / % Atingimento</h2>
-                <p class="text-xs text-slate-500">Distribuição de metas e ranking dos melhores resultados</p>
-              </div>
-              <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold">Meta: 85%</span>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center h-64">
-              <div class="sm:col-span-5 h-52 flex items-center justify-center">
-                <canvas id="chart-rosca"></canvas>
-              </div>
-              <div class="sm:col-span-7 h-56">
-                <canvas id="chart-top-agentes"></canvas>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 class="text-sm font-bold text-slate-900">Ranking Geral de Desempenho (Turismo)</h2>
-              <p class="text-xs text-slate-500">Consolidado por agente com base nos filtros selecionados</p>
-            </div>
-            <div class="flex items-center gap-2">
-              <label for="sort-ranking" class="text-xs text-slate-500">Ordenar:</label>
-              <select id="sort-ranking" class="h-8 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 focus:border-blue-500 focus:outline-none">
-                <option value="atingimento_desc">Maior % Atingimento</option>
-                <option value="atendidas_desc">Maior Volume Atendidas</option>
-                <option value="tma_asc">Menor TMA</option>
-                <option value="pausa_desc">Maior Pausa Excedida</option>
-                <option value="nome_asc">Nome (A–Z)</option>
-              </select>
-            </div>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] tracking-wider font-semibold">
-                <tr>
-                  <th class="px-5 py-3">Agente</th>
-                  <th class="px-4 py-3">Supervisor</th>
-                  <th class="px-4 py-3 text-right">Atendidas</th>
-                  <th class="px-4 py-3 text-right">Transferidas</th>
-                  <th class="px-4 py-3 text-right">TMA</th>
-                  <th class="px-4 py-3 text-right">% Atingimento</th>
-                  <th class="px-4 py-3 text-right">Pausa Excedida</th>
-                  <th class="px-4 py-3 text-center">Status</th>
-                </tr>
-              </thead>
-              <tbody id="tbody-ranking" class="divide-y divide-slate-100 text-slate-700"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- ============ ABA 2: ATENDIDAS & PESQUISA ============ -->
-      <section id="tab-atendidas" class="tab-section space-y-5">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-            <div>
-              <h2 class="text-sm font-bold text-slate-900">Detalhamento de Chamadas Atendidas</h2>
-              <p class="text-xs text-slate-500">Exibindo até 200 registros mais recentes do filtro atual</p>
-            </div>
-            <span id="badge-count-atendidas" class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold">0 registros</span>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] tracking-wider font-semibold">
-                <tr>
-                  <th class="px-4 py-3">Data</th>
-                  <th class="px-4 py-3">Agente</th>
-                  <th class="px-4 py-3">Supervisor</th>
-                  <th class="px-4 py-3">Serviço</th>
-                  <th class="px-4 py-3 text-right">Fila</th>
-                  <th class="px-4 py-3 text-right">Conversação</th>
-                  <th class="px-4 py-3 text-right">Hold</th>
-                  <th class="px-4 py-3 text-right">Pós</th>
-                  <th class="px-4 py-3 text-center">Transferida</th>
-                </tr>
-              </thead>
-              <tbody id="tbody-atendidas" class="divide-y divide-slate-100 text-slate-700"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-            <div>
-              <h2 class="text-sm font-bold text-slate-900">Respostas da Pesquisa de Satisfação</h2>
-              <p class="text-xs text-slate-500">Notas e % de atingimento por atendimento</p>
-            </div>
-            <span id="badge-count-pesquisa" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold">0 respostas</span>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] tracking-wider font-semibold">
-                <tr>
-                  <th class="px-4 py-3">Data</th>
-                  <th class="px-4 py-3">Agente</th>
-                  <th class="px-4 py-3">Supervisor</th>
-                  <th class="px-4 py-3">Serviço</th>
-                  <th class="px-4 py-3 text-right">Nota</th>
-                  <th class="px-4 py-3 text-right">% Atingimento</th>
-                </tr>
-              </thead>
-              <tbody id="tbody-pesquisa" class="divide-y divide-slate-100 text-slate-700"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- ============ ABA 3: PAUSAS & LIMITES ============ -->
-      <section id="tab-pausas" class="tab-section space-y-5">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-            <div>
-              <h2 class="text-sm font-bold text-slate-900">Ocorrências de Pausas e Excedentes</h2>
-              <p class="text-xs text-slate-500">Comparação automática com os limites configurados na aba Configurações</p>
-            </div>
-            <span id="badge-count-pausas" class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-semibold">0 registros</span>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] tracking-wider font-semibold">
-                <tr>
-                  <th class="px-4 py-3">Data</th>
-                  <th class="px-4 py-3">Agente</th>
-                  <th class="px-4 py-3">Supervisor</th>
-                  <th class="px-4 py-3">Tipo Evento</th>
-                  <th class="px-4 py-3 text-right">Duração</th>
-                  <th class="px-4 py-3 text-right">Limite</th>
-                  <th class="px-4 py-3 text-right">Excedido</th>
-                  <th class="px-4 py-3 text-center">Status</th>
-                </tr>
-              </thead>
-              <tbody id="tbody-pausas" class="divide-y divide-slate-100 text-slate-700"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- ============ ABA 4: LOGIN & JORNADA ============ -->
-      <section id="tab-login" class="tab-section space-y-5">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-            <div>
-              <h2 class="text-sm font-bold text-slate-900">Controle de Login, Logoff e Atrasos</h2>
-              <p class="text-xs text-slate-500">Comparativo entre horário previsto (De/Para) e horário real de login</p>
-            </div>
-            <span id="badge-count-login" class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 text-xs font-semibold">0 registros</span>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] tracking-wider font-semibold">
-                <tr>
-                  <th class="px-4 py-3">Data</th>
-                  <th class="px-4 py-3">Agente</th>
-                  <th class="px-4 py-3">Supervisor</th>
-                  <th class="px-4 py-3 text-center">Horário Previsto</th>
-                  <th class="px-4 py-3 text-center">Login Real</th>
-                  <th class="px-4 py-3 text-center">Logoff</th>
-                  <th class="px-4 py-3 text-right">Duração</th>
-                  <th class="px-4 py-3 text-right">Atraso</th>
-                </tr>
-              </thead>
-              <tbody id="tbody-login" class="divide-y divide-slate-100 text-slate-700"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- ============ ABA 5: IMPORTAR DADOS ============ -->
-      <section id="tab-importar" class="tab-section space-y-5">
-        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">Importação de Relatórios Brutos (.xlsx, .xls, .csv)</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Os arquivos são processados 100% no seu navegador com SheetJS. Nenhum dado é enviado para servidores externos.</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2.5">
-            <button id="btn-load-sample" class="h-9 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-2 transition">
-              <i data-lucide="sparkles" class="w-4 h-4"></i>
-              <span>Carregar Dados de Exemplo</span>
-            </button>
-            <button id="btn-export-excel-2" class="h-9 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-2 transition">
-              <i data-lucide="file-down" class="w-4 h-4"></i>
-              <span>Exportar Consolidado (.xlsx)</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col gap-3">
-            <div class="flex items-start justify-between">
-              <div>
-                <h3 class="text-sm font-bold text-slate-900">1. Base Atendidas</h3>
-                <p class="text-xs text-slate-500">Ex.: 08-Atendidas TUR - agosto.xls</p>
-              </div>
-              <span id="status-upload-atendidas" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">Pronto</span>
-            </div>
-            <label class="mt-auto cursor-pointer flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50/40 px-4 py-5 transition text-center">
-              <i data-lucide="upload-cloud" class="w-6 h-6 text-blue-600 mb-1.5"></i>
-              <span class="text-xs font-semibold text-slate-700">Clique para selecionar arquivo(s)</span>
-              <span class="text-[11px] text-slate-400">Permite vários (.xlsx, .xls ou .csv)</span>
-              <input type="file" accept=".xlsx,.xls,.csv" multiple class="hidden" onchange="handleFileUpload(event, 'atendidas')" />
-            </label>
-          </div>
-
-          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col gap-3">
-            <div class="flex items-start justify-between">
-              <div>
-                <h3 class="text-sm font-bold text-slate-900">2. Base Login / Logoff</h3>
-                <p class="text-xs text-slate-500">Ex.: 07-Login-julho.csv</p>
-              </div>
-              <span id="status-upload-login" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">Pronto</span>
-            </div>
-            <label class="mt-auto cursor-pointer flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50/40 px-4 py-5 transition text-center">
-              <i data-lucide="upload-cloud" class="w-6 h-6 text-sky-600 mb-1.5"></i>
-              <span class="text-xs font-semibold text-slate-700">Clique para selecionar arquivo(s)</span>
-              <span class="text-[11px] text-slate-400">Permite vários (.xlsx, .xls ou .csv)</span>
-              <input type="file" accept=".xlsx,.xls,.csv" multiple class="hidden" onchange="handleFileUpload(event, 'login')" />
-            </label>
-          </div>
-
-          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col gap-3">
-            <div class="flex items-start justify-between">
-              <div>
-                <h3 class="text-sm font-bold text-slate-900">3. Base Pausas</h3>
-                <p class="text-xs text-slate-500">Ex.: 07-Pausas TUR - julho.xls</p>
-              </div>
-              <span id="status-upload-pausas" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">Pronto</span>
-            </div>
-            <label class="mt-auto cursor-pointer flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50/40 px-4 py-5 transition text-center">
-              <i data-lucide="upload-cloud" class="w-6 h-6 text-amber-600 mb-1.5"></i>
-              <span class="text-xs font-semibold text-slate-700">Clique para selecionar arquivo(s)</span>
-              <span class="text-[11px] text-slate-400">Permite vários (.xlsx, .xls ou .csv)</span>
-              <input type="file" accept=".xlsx,.xls,.csv" multiple class="hidden" onchange="handleFileUpload(event, 'pausas')" />
-            </label>
-          </div>
-
-          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col gap-3">
-            <div class="flex items-start justify-between">
-              <div>
-                <h3 class="text-sm font-bold text-slate-900">4. Pesquisa de Satisfação</h3>
-                <p class="text-xs text-slate-500">Ex.: 09-Pesquisa TUR - setembro.xls</p>
-              </div>
-              <span id="status-upload-pesquisa" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">Pronto</span>
-            </div>
-            <label class="mt-auto cursor-pointer flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50/40 px-4 py-5 transition text-center">
-              <i data-lucide="upload-cloud" class="w-6 h-6 text-emerald-600 mb-1.5"></i>
-              <span class="text-xs font-semibold text-slate-700">Clique para selecionar arquivo(s)</span>
-              <span class="text-[11px] text-slate-400">Permite vários (.xlsx, .xls ou .csv)</span>
-              <input type="file" accept=".xlsx,.xls,.csv" multiple class="hidden" onchange="handleFileUpload(event, 'pesquisa')" />
-            </label>
-          </div>
-
-          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col gap-3">
-            <div class="flex items-start justify-between">
-              <div>
-                <h3 class="text-sm font-bold text-slate-900">5. Tabela De / Para</h3>
-                <p class="text-xs text-slate-500">Ex.: De para.xlsx</p>
-              </div>
-              <span id="status-upload-depara" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">Pronto</span>
-            </div>
-            <label class="mt-auto cursor-pointer flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50/40 px-4 py-5 transition text-center">
-              <i data-lucide="upload-cloud" class="w-6 h-6 text-indigo-600 mb-1.5"></i>
-              <span class="text-xs font-semibold text-slate-700">Clique para selecionar arquivo</span>
-              <span class="text-[11px] text-slate-400">.xlsx, .xls ou .csv</span>
-              <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleFileUpload(event, 'depara')" />
-            </label>
-          </div>
-
-          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col gap-3">
-            <div class="flex items-start justify-between">
-              <div>
-                <h3 class="text-sm font-bold text-slate-900">6. Limite de Pausas</h3>
-                <p class="text-xs text-slate-500">Ex.: Limite de pausas.xlsx / .csv</p>
-              </div>
-              <span id="status-upload-limites" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">Pronto</span>
-            </div>
-            <label class="mt-auto cursor-pointer flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50/40 px-4 py-5 transition text-center">
-              <i data-lucide="upload-cloud" class="w-6 h-6 text-rose-600 mb-1.5"></i>
-              <span class="text-xs font-semibold text-slate-700">Clique para selecionar arquivo</span>
-              <span class="text-[11px] text-slate-400">.xlsx, .xls ou .csv</span>
-              <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleFileUpload(event, 'limites')" />
-            </label>
-          </div>
-        </div>
-      </section>
-
-      <!-- ============ ABA 6: CONFIGURAÇÕES ============ -->
-      <section id="tab-cadastros" class="tab-section space-y-5">
-        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
-          <div class="xl:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-              <div>
-                <h2 class="text-sm font-bold text-slate-900">Tabela De / Para (Agentes)</h2>
-                <p class="text-xs text-slate-500">Salva automaticamente no navegador (localStorage)</p>
-              </div>
-              <button onclick="addDeParaRow()" class="h-8 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">+ Adicionar</button>
-            </div>
-            <div class="overflow-x-auto max-h-96">
-              <table class="w-full text-left text-xs">
-                <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] tracking-wider font-semibold sticky top-0">
-                  <tr>
-                    <th class="px-3 py-2.5">Login</th>
-                    <th class="px-3 py-2.5">Nome Completo</th>
-                    <th class="px-3 py-2.5">Supervisor</th>
-                    <th class="px-3 py-2.5">Horário</th>
-                    <th class="px-3 py-2.5">Setor</th>
-                    <th class="px-3 py-2.5 text-center">Ação</th>
-                  </tr>
-                </thead>
-                <tbody id="tbody-depara" class="divide-y divide-slate-100"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="xl:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-              <div>
-                <h2 class="text-sm font-bold text-slate-900">Limite de Pausas</h2>
-                <p class="text-xs text-slate-500">Tempo máximo permitido (HH:MM:SS)</p>
-              </div>
-              <button onclick="addLimiteRow()" class="h-8 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">+ Adicionar</button>
-            </div>
-            <div class="overflow-x-auto max-h-96">
-              <table class="w-full text-left text-xs">
-                <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] tracking-wider font-semibold sticky top-0">
-                  <tr>
-                    <th class="px-3 py-2.5">Tipo de Pausa</th>
-                    <th class="px-3 py-2.5">Limite</th>
-                    <th class="px-3 py-2.5 text-center">Ação</th>
-                  </tr>
-                </thead>
-                <tbody id="tbody-limites" class="divide-y divide-slate-100"></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
-  </div>
-
-  <!-- Toast -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl bg-slate-900 text-white px-4 py-3 text-xs font-medium shadow-xl flex items-center gap-2.5">
-    <span id="toast-msg"></span>
-    <button onclick="hideToast()" class="text-slate-400 hover:text-white ml-2">✕</button>
-  </div>
-
-  <script>
-  (() => {
-    'use strict';
-
-    const STORAGE_KEY_DEPARA = 'wfm_turismo_depara_v1';
-    const STORAGE_KEY_LIMITES = 'wfm_turismo_limites_v1';
-    const META_PESQUISA = 85;
-
-    const TAB_META = {
-      dashboard: ['Desempenho Individual', 'Home / Turismo / Desempenho Individual'],
-      atendidas: ['Atendidas & Pesquisa', 'Home / Turismo / Atendidas & Pesquisa'],
-      pausas:    ['Pausas & Limites',     'Home / Turismo / Pausas & Limites'],
-      login:     ['Login & Jornada',      'Home / Turismo / Login & Jornada'],
-      importar:  ['Desempenho Individual', 'Home / Turismo / Importar Dados'],
-      cadastros: ['Configurações (De/Para)', 'Home / Turismo / Configurações']
-    };
-
-    const MESES_PT = [
-      'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
-      'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
-    ];
-
-    const state = {
-      atendidas: [],
-      login: [],
-      pausas: [],
-      pesquisa: [],
-      depara: [],
-      limites: [],
-      charts: { evolucao: null, rosca: null, topAgentes: null }
-    };
-
-    const $ = id => document.getElementById(id);
-    let toastTimer = null;
-
-    function toast(msg, type = 'info') {
-      const el = $('toast');
-      if (!el) return;
-      $('toast-msg').textContent = msg;
-      el.classList.remove('hidden', 'bg-slate-900', 'bg-red-600', 'bg-emerald-600');
-      el.classList.add(type === 'error' ? 'bg-red-600' : type === 'success' ? 'bg-emerald-600' : 'bg-slate-900');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(hideToast, 4000);
-    }
-    window.hideToast = () => {
-      $('toast')?.classList.add('hidden');
-      clearTimeout(toastTimer);
-    };
-
-    function safeRead(key, fallback) {
-      try {
-        const v = JSON.parse(localStorage.getItem(key) || 'null');
-        return Array.isArray(v) ? v : fallback;
-      } catch {
-        return fallback;
-      }
-    }
-
-    function saveConfig() {
-      try {
-        localStorage.setItem(STORAGE_KEY_DEPARA, JSON.stringify(state.depara));
-        localStorage.setItem(STORAGE_KEY_LIMITES, JSON.stringify(state.limites));
-      } catch {
-        toast('Não foi possível salvar as configurações neste navegador.', 'error');
-      }
-    }
-
-    function esc(v) {
-      return String(v ?? '').replace(/[&<>"']/g, c => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[c]));
-    }
-
-    function normKey(s) {
-      return String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-    }
-
-    function getField(row, candidates, fallback = '') {
-      const keys = Object.keys(row || {});
-      for (const c of candidates) {
-        if (row[c] !== undefined && row[c] !== '') return row[c];
-        const target = normKey(c);
-        const found = keys.find(k => normKey(k) === target);
-        if (found !== undefined && row[found] !== '') return row[found];
-      }
-      for (const c of candidates) {
-        const target = normKey(c);
-        if (target.length < 4) continue;
-        const found = keys.find(k => normKey(k).includes(target));
-        if (found !== undefined && row[found] !== '') return row[found];
-      }
-      return fallback;
-    }
-
-    function toSeconds(val) {
-      if (val === null || val === undefined || val === '') return 0;
-      if (val instanceof Date && !isNaN(val)) {
-        return val.getHours() * 3600 + val.getMinutes() * 60 + val.getSeconds();
-      }
-      if (typeof val === 'number') {
-        if (val > 0 && val < 1) return Math.round(val * 86400);
-        if (val >= 1 && val < 100 && !Number.isInteger(val)) return Math.round((val % 1) * 86400);
-        return Math.round(val);
-      }
-      const s = String(val).trim();
-      const timeMatch = s.match(/(\d{1,3}):(\d{2})(?::(\d{2}))?/);
-      if (timeMatch) {
-        return Number(timeMatch[1]) * 3600 + Number(timeMatch[2]) * 60 + Number(timeMatch[3] || 0);
-      }
-      const n = Number(s.replace(',', '.'));
-      return isNaN(n) ? 0 : Math.round(n);
-    }
-
-    function extractTimeStr(val) {
-      if (!val && val !== 0) return '';
-      if (val instanceof Date && !isNaN(val)) {
-        return `${String(val.getHours()).padStart(2, '0')}:${String(val.getMinutes()).padStart(2, '0')}:${String(val.getSeconds()).padStart(2, '0')}`;
-      }
-      const s = String(val).trim();
-      const m = s.match(/(\d{1,2}:\d{2}(?::\d{2})?)/);
-      return m ? m[1] : s;
-    }
-
-    // Conversão robusta de data (Date, serial do Excel ou string BR/ISO)
-    function parseDateObj(val) {
-      if (!val && val !== 0) return null;
-      if (val instanceof Date && !isNaN(val)) return val;
-      if (typeof val === 'number' && val > 20000 && val < 90000) {
-        const epoch = new Date(Date.UTC(1899, 11, 30));
-        return new Date(epoch.getTime() + val * 86400000);
-      }
-      const s = String(val).trim();
-      const num = Number(s);
-      if (!isNaN(num) && num > 20000 && num < 90000) {
-        const epoch = new Date(Date.UTC(1899, 11, 30));
-        return new Date(epoch.getTime() + num * 86400000);
-      }
-      const mBR = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
-      if (mBR) {
-        const y = mBR[3].length === 2 ? 2000 + Number(mBR[3]) : Number(mBR[3]);
-        return new Date(y, Number(mBR[2]) - 1, Number(mBR[1]));
-      }
-      const mISO = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
-      if (mISO) return new Date(Number(mISO[1]), Number(mISO[2]) - 1, Number(mISO[3]));
-      const d = new Date(s);
-      return isNaN(d) ? null : d;
-    }
-
-    function formatDateBR(val) {
-      const d = parseDateObj(val);
-      if (!d) return String(val ?? '');
-      const dd = String(d.getDate()).padStart(2, '0');
-      const mm = String(d.getMonth() + 1).padStart(2, '0');
-      return `${dd}/${mm}/${d.getFullYear()}`;
-    }
-
-    function extractMonthLabel(val) {
-      const d = parseDateObj(val);
-      if (!d) return 'Sem data';
-      return `${MESES_PT[d.getMonth()]}/${d.getFullYear()}`;
-    }
-
-    function extractQuarterLabel(val) {
-      const d = parseDateObj(val);
-      if (!d) return 'Sem trimestre';
-      const q = Math.floor(d.getMonth() / 3) + 1;
-      return `${q}º Tri/${d.getFullYear()}`;
-    }
-
-    function toSeconds(val) {
-      if (val === null || val === undefined || val === '') return 0;
-      if (typeof val === 'number') {
-        if (val > 0 && val < 1) return Math.round(val * 86400);
-        return Math.round(val);
-      }
-      const s = String(val).trim();
-      const parts = s.split(':').map(Number);
-      if (parts.length === 3 && parts.every(n => !isNaN(n))) return parts[0] * 3600 + parts[1] * 60 + parts[2];
-      if (parts.length === 2 && parts.every(n => !isNaN(n))) return parts[0] * 60 + parts[1];
-      const n = Number(s.replace(',', '.'));
-      return isNaN(n) ? 0 : Math.round(n);
-    }
-
-    function fmtHMS(sec) {
-      const s = Math.max(0, Math.round(sec || 0));
-      const h = Math.floor(s / 3600);
-      const m = Math.floor((s % 3600) / 60);
-      const r = s % 60;
-      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
-    }
-
-    function fmtMS(sec) {
-      const s = Math.max(0, Math.round(sec || 0));
-      const m = Math.floor(s / 60);
-      const r = s % 60;
-      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
-    }
-
-    function fmtHM(sec) {
-      const s = Math.max(0, Math.round(sec || 0));
-      const h = Math.floor(s / 3600);
-      const m = Math.floor((s % 3600) / 60);
-      return `${h}h ${String(m).padStart(2, '0')}m`;
-    }
-
-    function findAgentMeta(loginOrName) {
-      const key = normKey(loginOrName);
-      if (!key) return { nome: 'Não identificado', supervisor: 'Sem supervisor', setor: 'Turismo', horario: '' };
-      const hit = state.depara.find(d => normKey(d.login) === key || normKey(d.nome) === key);
-      if (hit) return { nome: hit.nome || loginOrName, supervisor: hit.supervisor || 'Sem supervisor', setor: hit.setor || 'Turismo', horario: hit.horario || '' };
-      return { nome: String(loginOrName).trim(), supervisor: 'Sem supervisor', setor: 'Turismo', horario: '' };
-    }
-
-    function getPauseLimitSec(tipo) {
-      const key = normKey(tipo);
-      const hit = state.limites.find(l => normKey(l.tipo) === key);
-      return hit ? toSeconds(hit.limite) : 0;
-    }
-
-    // ===================== NAVEGAÇÃO (GARANTIDA) =====================
-    function activateTab(tab) {
-      if (!TAB_META[tab]) return;
-      document.querySelectorAll('.tab-section').forEach(x => x.classList.toggle('active', x.id === `tab-${tab}`));
-      document.querySelectorAll('.nav-item').forEach(x => x.classList.toggle('active', x.dataset.tab === tab));
-      if ($('page-title')) $('page-title').textContent = TAB_META[tab][0];
-      if ($('page-breadcrumb')) $('page-breadcrumb').textContent = TAB_META[tab][1];
-      const nav = $('sidebar-nav');
-      if (nav) { nav.classList.add('hidden'); nav.classList.add('lg:flex'); }
-    }
-
-    document.querySelectorAll('.nav-item[data-tab]').forEach(btn => {
-      btn.addEventListener('click', () => activateTab(btn.dataset.tab));
-    });
-
-    $('btn-mobile-menu')?.addEventListener('click', () => {
-      $('sidebar-nav')?.classList.toggle('hidden');
-    });
-
-    // ===================== CADASTROS (DE/PARA & LIMITES) =====================
-    function renderConfig() {
-      const bd = $('tbody-depara'), bl = $('tbody-limites');
-      if (bd) {
-        bd.innerHTML = state.depara.map((r, i) => `
-          <tr>
-            <td class="px-3 py-2"><input class="w-full border border-slate-200 rounded-lg px-2 py-1 text-xs" data-group="depara" data-field="login" data-index="${i}" value="${esc(r.login)}"></td>
-            <td class="px-3 py-2"><input class="w-full border border-slate-200 rounded-lg px-2 py-1 text-xs" data-group="depara" data-field="nome" data-index="${i}" value="${esc(r.nome)}"></td>
-            <td class="px-3 py-2"><input class="w-full border border-slate-200 rounded-lg px-2 py-1 text-xs" data-group="depara" data-field="supervisor" data-index="${i}" value="${esc(r.supervisor)}"></td>
-            <td class="px-3 py-2"><input class="w-full border border-slate-200 rounded-lg px-2 py-1 text-xs" data-group="depara" data-field="horario" data-index="${i}" value="${esc(r.horario)}"></td>
-            <td class="px-3 py-2"><input class="w-full border border-slate-200 rounded-lg px-2 py-1 text-xs" data-group="depara" data-field="setor" data-index="${i}" value="${esc(r.setor)}"></td>
-            <td class="px-3 py-2 text-center"><button class="text-red-600 hover:text-red-800 font-bold" data-remove="depara" data-index="${i}">✕</button></td>
-          </tr>
-        `).join('');
-      }
-      if (bl) {
-        bl.innerHTML = state.limites.map((r, i) => `
-          <tr>
-            <td class="px-3 py-2"><input class="w-full border border-slate-200 rounded-lg px-2 py-1 text-xs" data-group="limites" data-field="tipo" data-index="${i}" value="${esc(r.tipo)}"></td>
-            <td class="px-3 py-2"><input class="w-full border border-slate-200 rounded-lg px-2 py-1 text-xs" data-group="limites" data-field="limite" data-index="${i}" value="${esc(r.limite)}" placeholder="00:10:00"></td>
-            <td class="px-3 py-2 text-center"><button class="text-red-600 hover:text-red-800 font-bold" data-remove="limites" data-index="${i}">✕</button></td>
-          </tr>
-        `).join('');
-      }
-    }
-
-    window.addDeParaRow = () => { state.depara.push({ login: '', nome: '', supervisor: '', horario: '', setor: 'Turismo' }); saveConfig(); renderConfig(); };
-    window.addLimiteRow = () => { state.limites.push({ tipo: '', limite: '00:10:00' }); saveConfig(); renderConfig(); };
-
-    document.addEventListener('input', e => {
-      const t = e.target;
-      if (!t.matches('[data-group][data-field]')) return;
-      const g = t.dataset.group, i = Number(t.dataset.index), f = t.dataset.field;
-      if (state[g]?.[i]) { state[g][i][f] = t.value; saveConfig(); }
-    });
-
-    document.addEventListener('click', e => {
-      const b = e.target.closest('[data-remove]');
-      if (!b) return;
-      const g = b.dataset.remove;
-      state[g].splice(Number(b.dataset.index), 1);
-      saveConfig();
-      renderConfig();
-    });
-
-    // ===================== FILTROS & CONSOLIDAÇÃO =====================
-    function populateFilters() {
-      const trimestres = new Set(), meses = new Set(), sups = new Set(), setores = new Set(), agentes = new Set();
-      [...state.atendidas, ...state.pesquisa, ...state.pausas, ...state.login].forEach(r => {
-        if (r._trimestre) trimestres.add(r._trimestre);
-        if (r._mes) meses.add(r._mes);
-        if (r._supervisor) sups.add(r._supervisor);
-        if (r._setor) setores.add(r._setor);
-        if (r._agente) agentes.add(r._agente);
-      });
-
-      const fill = (id, label, items) => {
-        const el = $(id);
-        if (!el) return;
-        const prev = el.value;
-        el.innerHTML = `<option value="Todos">${label}</option>` +
-          [...items].sort((a, b) => a.localeCompare(b, 'pt-BR')).map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
-        el.value = [...items].includes(prev) ? prev : 'Todos';
-      };
-
-      fill('filter-trimestre', 'Todos os Trimestres', trimestres);
-      fill('filter-mes', 'Todos os Meses', meses);
-      fill('filter-supervisor', 'Todos Supervisores', sups);
-      fill('filter-setor', 'Todos Setores', setores);
-      fill('filter-agente', 'Todos Agentes', agentes);
-    }
-
-    function applyFilter(arr) {
-      const tri = $('filter-trimestre')?.value || 'Todos';
-      const mes = $('filter-mes')?.value || 'Todos';
-      const sup = $('filter-supervisor')?.value || 'Todos';
-      const set = $('filter-setor')?.value || 'Todos';
-      const ag = $('filter-agente')?.value || 'Todos';
-      return arr.filter(r =>
-        (tri === 'Todos' || r._trimestre === tri) &&
-        (mes === 'Todos' || r._mes === mes) &&
-        (sup === 'Todos' || r._supervisor === sup) &&
-        (set === 'Todos' || r._setor === set) &&
-        (ag === 'Todos' || r._agente === ag)
-      );
-    }
-
-    function updateStatus() {
-      const total = state.atendidas.length + state.login.length + state.pausas.length + state.pesquisa.length;
-      const ags = new Set([...state.atendidas, ...state.pesquisa, ...state.pausas, ...state.login].map(r => r._agente)).size;
-      const sups = new Set([...state.atendidas, ...state.pesquisa, ...state.pausas, ...state.login].map(r => r._supervisor)).size;
-      if ($('base-status-badge')) $('base-status-badge').textContent = total ? 'Base Importada' : 'Aguardando';
-      if ($('base-status-info')) $('base-status-info').textContent = total ? `${total.toLocaleString('pt-BR')} reg. • ${ags} agentes • ${sups} sup.` : 'Importe os relatórios na aba Importar Dados.';
-    }
-
-    function renderAll() {
-      const fAtend = applyFilter(state.atendidas);
-      const fPesq = applyFilter(state.pesquisa);
-      const fPaus = applyFilter(state.pausas);
-      const fLog = applyFilter(state.login);
-
-      // KPIs (usando as regras exatas das fórmulas de Atendida e Transferida)
-      const totalAtend = fAtend.reduce((acc, r) => acc + (r._atendida ? 1 : 0), 0);
-      const totalTransf = fAtend.reduce((acc, r) => acc + (r._transferida ? 1 : 0), 0);
-      const somaTMA = fAtend.reduce((acc, r) => acc + (r._atendida ? (r._conv + r._hold + r._pos) : 0), 0);
-      const tmaMedio = totalAtend > 0 ? somaTMA / totalAtend : 0;
-
-      const totalResp = fPesq.length;
-      const avgAting = totalResp > 0 ? fPesq.reduce((a, r) => a + r._atingimento, 0) / totalResp : 0;
-      const pctTransferidas = totalAtend > 0 ? (totalTransf / totalAtend) * 100 : 0;
-
-      const totalPausaSec = fPaus.reduce((a, r) => a + r._duracao, 0);
-      const totalExcedSec = fPaus.reduce((a, r) => a + r._excedido, 0);
-
-      const totalAtrasoLogSec = fLog.reduce((a, r) => a + r._atraso, 0);
-      const ocAtraso = fLog.filter(r => r._atraso > 0).length;
-      const aderenciaLog = fLog.length > 0 ? ((fLog.length - ocAtraso) / fLog.length) * 100 : 100;
-
-      if ($('kpi-atendidas')) $('kpi-atendidas').textContent = totalAtend.toLocaleString('pt-BR');
-      if ($('kpi-atendidas-sub')) $('kpi-atendidas-sub').textContent = `Transferidas: ${totalTransf.toLocaleString('pt-BR')}`;
-      if ($('kpi-tma')) $('kpi-tma').textContent = fmtMS(tmaMedio);
-      if ($('kpi-pesquisa')) $('kpi-pesquisa').textContent = `${avgAting.toFixed(1)}%`;
-      if ($('kpi-pesquisa-sub')) $('kpi-pesquisa-sub').textContent = `Meta: ${META_PESQUISA}% • ${totalResp.toLocaleString('pt-BR')} resp.`;
-      if ($('kpi-pesquisa-transf')) $('kpi-pesquisa-transf').textContent = `Transferidas: ${totalTransf.toLocaleString('pt-BR')} (${pctTransferidas.toFixed(0)}%)`;
-      if ($('kpi-pausas')) $('kpi-pausas').textContent = fmtHM(totalPausaSec);
-      if ($('kpi-pausas-sub')) $('kpi-pausas-sub').textContent = `Atraso/Excedido: ${fmtHMS(totalExcedSec)}`;
-      if ($('kpi-login')) $('kpi-login').textContent = `${aderenciaLog.toFixed(1)}%`;
-      if ($('kpi-login-sub')) $('kpi-login-sub').textContent = `Atrasos: ${fmtHMS(totalAtrasoLogSec)} (${ocAtraso} oc.)`;
-
-      // Agrupamento por agente (Ranking)
-      const mapAg = new Map();
-      const ensureAg = r => {
-        if (!mapAg.has(r._agente)) {
-          mapAg.set(r._agente, { agente: r._agente, supervisor: r._supervisor, atendidas: 0, transferidas: 0, tmaSoma: 0, pesqSoma: 0, pesqQtd: 0, pausaExc: 0 });
-        }
-        return mapAg.get(r._agente);
-      };
-      fAtend.forEach(r => {
-        const a = ensureAg(r);
-        if (r._atendida) {
-          a.atendidas++;
-          a.tmaSoma += (r._conv + r._hold + r._pos);
-        }
-        if (r._transferida) a.transferidas++;
-      });
-      fPesq.forEach(r => { const a = ensureAg(r); a.pesqSoma += r._atingimento; a.pesqQtd++; });
-      fPaus.forEach(r => { const a = ensureAg(r); a.pausaExc += r._excedido; });
-
-      const ranking = [...mapAg.values()].map(a => ({
-        ...a,
-        tma: a.atendidas > 0 ? a.tmaSoma / a.atendidas : 0,
-        ating: a.pesqQtd > 0 ? a.pesqSoma / a.pesqQtd : 0
-      }));
-
-      const sortMode = $('sort-ranking')?.value || 'atingimento_desc';
-      ranking.sort((a, b) => {
-        if (sortMode === 'atendidas_desc') return b.atendidas - a.atendidas;
-        if (sortMode === 'tma_asc') return a.tma - b.tma;
-        if (sortMode === 'pausa_desc') return b.pausaExc - a.pausaExc;
-        if (sortMode === 'nome_asc') return a.agente.localeCompare(b.agente, 'pt-BR');
-        return b.ating - a.ating;
-      });
-
-      if ($('tbody-ranking')) {
-        $('tbody-ranking').innerHTML = ranking.length ? ranking.slice(0, 100).map(a => {
-          const ok = a.ating >= META_PESQUISA;
-          const warn = a.ating >= 70 && a.ating < META_PESQUISA;
-          const badge = ok
-            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700">Na Meta</span>'
-            : warn
-            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700">Atenção</span>'
-            : '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-50 text-red-700">Crítico</span>';
-          return `<tr class="hover:bg-slate-50">
-            <td class="px-5 py-2.5 font-medium text-slate-900">${esc(a.agente)}</td>
-            <td class="px-4 py-2.5 text-slate-500">${esc(a.supervisor)}</td>
-            <td class="px-4 py-2.5 text-right font-semibold">${a.atendidas}</td>
-            <td class="px-4 py-2.5 text-right">${a.transferidas}</td>
-            <td class="px-4 py-2.5 text-right">${fmtMS(a.tma)}</td>
-            <td class="px-4 py-2.5 text-right font-semibold">${a.ating.toFixed(1)}%</td>
-            <td class="px-4 py-2.5 text-right ${a.pausaExc > 0 ? 'text-red-600 font-semibold' : ''}">${fmtHMS(a.pausaExc)}</td>
-            <td class="px-4 py-2.5 text-center">${badge}</td>
-          </tr>`;
-        }).join('') : `<tr><td colspan="8" class="px-5 py-8 text-center text-slate-400">Importe seus arquivos na aba <strong>Importar Dados</strong> para visualizar os resultados.</td></tr>`;
-      }
-
-      // Tabelas detalhadas
-      if ($('badge-count-atendidas')) $('badge-count-atendidas').textContent = `${fAtend.length} registros`;
-      if ($('tbody-atendidas')) $('tbody-atendidas').innerHTML = fAtend.slice(0, 200).map(r => `
-        <tr class="hover:bg-slate-50">
-          <td class="px-4 py-2">${esc(r._dataStr)}</td>
-          <td class="px-4 py-2 font-medium">${esc(r._agente)}</td>
-          <td class="px-4 py-2 text-slate-500">${esc(r._supervisor)}</td>
-          <td class="px-4 py-2 text-slate-500">${esc(r._servico)}</td>
-          <td class="px-4 py-2 text-right">${fmtMS(r._fila)}</td>
-          <td class="px-4 py-2 text-right">${fmtMS(r._conv)}</td>
-          <td class="px-4 py-2 text-right">${fmtMS(r._hold)}</td>
-          <td class="px-4 py-2 text-right">${fmtMS(r._pos)}</td>
-          <td class="px-4 py-2 text-center">${r._transferida ? 'Sim' : 'Não'}</td>
-        </tr>`).join('');
-
-      if ($('badge-count-pesquisa')) $('badge-count-pesquisa').textContent = `${fPesq.length} respostas`;
-      if ($('tbody-pesquisa')) $('tbody-pesquisa').innerHTML = fPesq.slice(0, 200).map(r => `
-        <tr class="hover:bg-slate-50">
-          <td class="px-4 py-2">${esc(r._dataStr)}</td>
-          <td class="px-4 py-2 font-medium">${esc(r._agente)}</td>
-          <td class="px-4 py-2 text-slate-500">${esc(r._supervisor)}</td>
-          <td class="px-4 py-2 text-slate-500">${esc(r._servico)}</td>
-          <td class="px-4 py-2 text-right">${esc(r._nota)}</td>
-          <td class="px-4 py-2 text-right font-semibold">${r._atingimento.toFixed(1)}%</td>
-        </tr>`).join('');
-
-      if ($('badge-count-pausas')) $('badge-count-pausas').textContent = `${fPaus.length} registros`;
-      if ($('tbody-pausas')) $('tbody-pausas').innerHTML = fPaus.slice(0, 200).map(r => `
-        <tr class="hover:bg-slate-50">
-          <td class="px-4 py-2">${esc(r._dataStr)}</td>
-          <td class="px-4 py-2 font-medium">${esc(r._agente)}</td>
-          <td class="px-4 py-2 text-slate-500">${esc(r._supervisor)}</td>
-          <td class="px-4 py-2">${esc(r._tipo)}</td>
-          <td class="px-4 py-2 text-right">${fmtHMS(r._duracao)}</td>
-          <td class="px-4 py-2 text-right">${fmtHMS(r._limite)}</td>
-          <td class="px-4 py-2 text-right ${r._excedido > 0 ? 'text-red-600 font-semibold' : ''}">${fmtHMS(r._excedido)}</td>
-          <td class="px-4 py-2 text-center">${r._excedido > 0 ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-50 text-red-700">Excedida</span>' : '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700">OK</span>'}</td>
-        </tr>`).join('');
-
-      if ($('badge-count-login')) $('badge-count-login').textContent = `${fLog.length} registros`;
-      if ($('tbody-login')) $('tbody-login').innerHTML = fLog.slice(0, 200).map(r => `
-        <tr class="hover:bg-slate-50">
-          <td class="px-4 py-2">${esc(r._dataStr)}</td>
-          <td class="px-4 py-2 font-medium">${esc(r._agente)}</td>
-          <td class="px-4 py-2 text-slate-500">${esc(r._supervisor)}</td>
-          <td class="px-4 py-2 text-center">${esc(r._horarioPrevisto)}</td>
-          <td class="px-4 py-2 text-center">${esc(r._login)}</td>
-          <td class="px-4 py-2 text-center">${esc(r._logoff)}</td>
-          <td class="px-4 py-2 text-right">${fmtHMS(r._duracao)}</td>
-          <td class="px-4 py-2 text-right ${r._atraso > 0 ? 'text-red-600 font-semibold' : ''}">${fmtHMS(r._atraso)}</td>
-        </tr>`).join('');
-
-      renderCharts(fAtend, fPesq, ranking);
-    }
-
-    function renderCharts(fAtend, fPesq, ranking) {
-      if (!window.Chart) return;
-      // Evolução diária
-      const byDay = new Map();
-      fAtend.forEach(r => {
-        if (!r._atendida) return;
-        if (!byDay.has(r._dataStr)) byDay.set(r._dataStr, { a: 0, pSoma: 0, pQtd: 0 });
-        byDay.get(r._dataStr).a++;
-      });
-      fPesq.forEach(r => {
-        if (!byDay.has(r._dataStr)) byDay.set(r._dataStr, { a: 0, pSoma: 0, pQtd: 0 });
-        const d = byDay.get(r._dataStr);
-        d.pSoma += Number(r._nota) || 0;
-        d.pQtd++;
-      });
-      const labels = [...byDay.keys()].slice(-31);
-      const dataA = labels.map(l => byDay.get(l).a);
-      const dataP = labels.map(l => { const d = byDay.get(l); return d.pQtd > 0 ? Number((d.pSoma / d.pQtd).toFixed(2)) : null; });
-
-      state.charts.evolucao?.destroy();
-      const ctxE = $('chart-evolucao')?.getContext('2d');
-      if (ctxE) {
-        state.charts.evolucao = new Chart(ctxE, {
-          data: {
-            labels,
-            datasets: [
-              { type: 'bar', label: 'Atendidas', data: dataA, backgroundColor: '#3b82f6', borderRadius: 6, yAxisID: 'y' },
-              { type: 'line', label: 'Nota de Pesquisa', data: dataP, borderColor: '#f97316', backgroundColor: '#f97316', tension: 0.35, yAxisID: 'y1' }
-            ]
-          },
-          options: {
-            responsive: true, maintainAspectRatio: false,
-            scales: {
-              y: { beginAtZero: true, position: 'left' },
-              y1: { beginAtZero: true, max: 10, position: 'right', grid: { drawOnChartArea: false } }
-            }
-          }
-        });
-      }
-
-      // Rosca
-      const naMeta = ranking.filter(a => a.ating >= META_PESQUISA).length;
-      const atencao = ranking.filter(a => a.ating >= 70 && a.ating < META_PESQUISA).length;
-      const critico = ranking.filter(a => a.ating < 70).length;
-
-      state.charts.rosca?.destroy();
-      const ctxR = $('chart-rosca')?.getContext('2d');
-      if (ctxR) {
-        state.charts.rosca = new Chart(ctxR, {
-          type: 'doughnut',
-          data: {
-            labels: ['Na Meta', 'Atenção', 'Crítico'],
-            datasets: [{ data: [naMeta, atencao, critico], backgroundColor: ['#2563eb', '#f97316', '#8b5cf6'] }]
-          },
-          options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'bottom' } } }
-        });
-      }
-
-      // Top Agentes (Nome Completo)
-      const top5 = [...ranking].sort((a, b) => b.ating - a.ating).slice(0, 5);
-      state.charts.topAgentes?.destroy();
-      const ctxT = $('chart-top-agentes')?.getContext('2d');
-      if (ctxT) {
-        state.charts.topAgentes = new Chart(ctxT, {
-          type: 'bar',
-          data: {
-            labels: top5.map(a => a.agente),
-            datasets: [{ label: '% Atingimento', data: top5.map(a => Number(a.ating.toFixed(1))), backgroundColor: '#2563eb', borderRadius: 6 }]
-          },
-          options: {
-            indexAxis: 'y', responsive: true, maintainAspectRatio: false,
-            scales: { x: { beginAtZero: true, max: 100 } },
-            plugins: { legend: { display: false } }
-          }
-        });
-      }
-    }
-
+<!-- ... existing code ... -->
     // ===================== IMPORTAÇÃO DE PLANILHAS =====================
     function setUploadStatus(type, msg, ok = true) {
       const el = $(`status-upload-${type}`);
       if (!el) return;
       el.textContent = msg;
       el.className = `px-2 py-0.5 rounded-full text-[10px] font-semibold ${ok ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`;
+    }
+
+    function processRowsForType(type, allRows) {
+      if (type === 'depara') {
+        state.depara = allRows.map(r => ({
+          login: String(getField(r, ['Login', 'Agente'])).trim(),
+          nome: String(getField(r, ['Nome completo', 'Nome Completo', 'Nome'])).trim(),
+          supervisor: String(getField(r, ['Supervisor'])).trim(),
+          horario: String(getField(r, ['Horário', 'Horario'])).trim(),
+          setor: String(getField(r, ['Setor'], 'Turismo')).trim()
+        })).filter(r => r.login || r.nome);
+        saveConfig();
+        renderConfig();
+      } else if (type === 'limites') {
+        state.limites = allRows.map(r => ({
+          tipo: String(getField(r, ['Tipo de pausa', 'Tipo de Pausa', 'Tipo'])).trim(),
+          limite: String(getField(r, ['Limite'])).trim()
+        })).filter(r => r.tipo);
+        saveConfig();
+        renderConfig();
+      } else if (type === 'atendidas') {
+        const DESTINOS_VALIDOS = new Set(['8001', '8003', '8013']);
+        const mapped = allRows.map(r => {
+          const dt = getField(r, ['Data', 'Data Inicial da Chamada']);
+          const meta = findAgentMeta(getField(r, ['Nome completo', 'Agente']));
+          const condicao = String(getField(r, ['Condição de Desligamento', 'Condicao de Desligamento'], '')).trim();
+          const destinoTransf = String(getField(r, ['Destino transferência', 'Destino transferencia'], '')).trim();
+
+          const isDestinoValido = DESTINOS_VALIDOS.has(destinoTransf);
+          const isTransferida = isDestinoValido;
+          const condNorm = normKey(condicao);
+          const isAtendida = condNorm === 'chamada normal' || (condNorm === 'chamada transferida' && isDestinoValido);
+
+          return {
+            _dataStr: formatDateBR(dt), _mes: extractMonthLabel(dt), _trimestre: extractQuarterLabel(dt),
+            _agente: meta.nome, _supervisor: String(getField(r, ['Supervisor'], meta.supervisor)), _setor: meta.setor,
+            _servico: String(getField(r, ['Serviço', 'Servico'], '')),
+            _fila: toSeconds(getField(r, ['Tempo na Fila'])),
+            _conv: toSeconds(getField(r, ['Tempo de Conversação', 'Tempo de Conversacao'])),
+            _hold: toSeconds(getField(r, ['Tempo de Hold'])),
+            _pos: toSeconds(getField(r, ['Tempo de Pós-atendimento', 'Tempo de Pos-atendimento'])),
+            _condicao: condicao,
+            _destinoTransf: destinoTransf,
+            _atendida: isAtendida,
+            _transferida: isTransferida
+          };
+        });
+        state.atendidas = state.atendidas.concat(mapped);
+      } else if (type === 'pesquisa') {
+        const mapped = allRows.map(r => {
+          const dt = getField(r, ['Data', 'Data de Atendimento', 'Data Inicial da Chamada']);
+          const meta = findAgentMeta(getField(r, ['Nome completo', 'Agente']));
+          const rawNota = getField(r, ['Resposta1', 'Resposta 1', 'Resposta', 'Nota', 'Avaliação', 'Avaliacao'], '');
+          const notaMatch = String(rawNota).replace(',', '.').match(/-?\d+(\.\d+)?/);
+          const nota = notaMatch ? Number(notaMatch[0]) : 0;
+          const rawAting = String(getField(r, ['%Atingimento', 'Atingimento', '% Atingimento'], '')).replace('%', '').replace(',', '.').trim();
+          let ating = rawAting !== '' ? Number(rawAting) : NaN;
+          if (isNaN(ating)) ating = nota >= 9 ? 100 : (nota >= 4 && nota <= 5 ? 100 : 0);
+          else if (ating > 0 && ating <= 1) ating *= 100;
+          return {
+            _dataStr: formatDateBR(dt), _mes: extractMonthLabel(dt), _trimestre: extractQuarterLabel(dt),
+            _agente: meta.nome, _supervisor: String(getField(r, ['Supervisor'], meta.supervisor)), _setor: meta.setor,
+            _servico: String(getField(r, ['Serviço', 'Servico'], '')),
+            _nota: nota, _atingimento: ating
+          };
+        });
+        state.pesquisa = state.pesquisa.concat(mapped);
+      } else if (type === 'pausas') {
+        const mapped = allRows.map(r => {
+          const dt = getField(r, ['Data', 'Início', 'Inicio']);
+          const meta = findAgentMeta(getField(r, ['Nome completo', 'Agente']));
+          const tipo = String(getField(r, ['Tipo Evento', 'Tipo de pausa', 'Tipo'])).trim();
+          let dur = toSeconds(getField(r, ['Duração', 'Duracao', 'Tempo de Pausa', 'Tempo']));
+          if (dur === 0) {
+            const iniSec = toSeconds(getField(r, ['Início', 'Inicio']));
+            const fimSec = toSeconds(getField(r, ['Fim', 'Final']));
+            if (fimSec > iniSec) dur = fimSec - iniSec;
+          }
+          const lim = toSeconds(getField(r, ['Limite'])) || getPauseLimitSec(tipo);
+          const exc = lim > 0 && dur > lim ? dur - lim : toSeconds(getField(r, ['Atraso', 'Excedido']));
+          return {
+            _dataStr: formatDateBR(dt), _mes: extractMonthLabel(dt), _trimestre: extractQuarterLabel(dt),
+            _agente: meta.nome, _supervisor: String(getField(r, ['Supervisor'], meta.supervisor)), _setor: meta.setor,
+            _tipo: tipo, _duracao: dur, _limite: lim, _excedido: exc
+          };
+        });
+        state.pausas = state.pausas.concat(mapped);
+      } else if (type === 'login') {
+        const mapped = allRows.map(r => {
+          const dt = getField(r, ['Data']);
+          const meta = findAgentMeta(getField(r, ['Nome do agente', 'Nome completo', 'Agente']));
+          const prevRaw = getField(r, ['Horário', 'Horario'], meta.horario);
+          const loginRaw = getField(r, ['Login']);
+          const logoffRaw = getField(r, ['Logoff']);
+          const prevSec = toSeconds(prevRaw);
+          const loginSec = toSeconds(loginRaw);
+          const logoffSec = toSeconds(logoffRaw);
+          let dur = toSeconds(getField(r, ['Duração segundos', 'Duração', 'Duracao']));
+          if (dur === 0 && logoffSec > loginSec) dur = logoffSec - loginSec;
+          let atraso = toSeconds(getField(r, ['Total atraso', 'Atraso']));
+          if (atraso === 0 && prevSec > 0 && loginSec > prevSec) atraso = loginSec - prevSec;
+          return {
+            _dataStr: formatDateBR(dt), _mes: extractMonthLabel(dt), _trimestre: extractQuarterLabel(dt),
+            _agente: meta.nome, _supervisor: String(getField(r, ['Supervisor'], meta.supervisor)), _setor: meta.setor,
+            _horarioPrevisto: extractTimeStr(prevRaw),
+            _login: extractTimeStr(loginRaw),
+            _logoff: extractTimeStr(logoffRaw),
+            _duracao: dur,
+            _atraso: atraso
+          };
+        });
+        state.login = state.login.concat(mapped);
+      }
     }
 
     window.handleFileUpload = async function (event, type) {
@@ -1206,118 +139,7 @@
           allRows = allRows.concat(rows);
         }
 
-        if (type === 'depara') {
-          state.depara = allRows.map(r => ({
-            login: String(getField(r, ['Login', 'Agente'])).trim(),
-            nome: String(getField(r, ['Nome completo', 'Nome Completo', 'Nome'])).trim(),
-            supervisor: String(getField(r, ['Supervisor'])).trim(),
-            horario: String(getField(r, ['Horário', 'Horario'])).trim(),
-            setor: String(getField(r, ['Setor'], 'Turismo')).trim()
-          })).filter(r => r.login || r.nome);
-          saveConfig();
-          renderConfig();
-        } else if (type === 'limites') {
-          state.limites = allRows.map(r => ({
-            tipo: String(getField(r, ['Tipo de pausa', 'Tipo de Pausa', 'Tipo'])).trim(),
-            limite: String(getField(r, ['Limite'])).trim()
-          })).filter(r => r.tipo);
-          saveConfig();
-          renderConfig();
-        } else if (type === 'atendidas') {
-          const DESTINOS_VALIDOS = new Set(['8001', '8003', '8013']);
-          const mapped = allRows.map(r => {
-            const dt = getField(r, ['Data', 'Data Inicial da Chamada']);
-            const meta = findAgentMeta(getField(r, ['Nome completo', 'Agente']));
-            const condicao = String(getField(r, ['Condição de Desligamento', 'Condicao de Desligamento'], '')).trim();
-            const destinoTransf = String(getField(r, ['Destino transferência', 'Destino transferencia'], '')).trim();
-
-            const isDestinoValido = DESTINOS_VALIDOS.has(destinoTransf);
-            // Fórmula da coluna AA (Transferida)
-            const isTransferida = isDestinoValido;
-            // Fórmula da coluna Z (Atendida)
-            const condNorm = normKey(condicao);
-            const isAtendida = condNorm === 'chamada normal' || (condNorm === 'chamada transferida' && isDestinoValido);
-
-            return {
-              _dataStr: formatDateBR(dt), _mes: extractMonthLabel(dt), _trimestre: extractQuarterLabel(dt),
-              _agente: meta.nome, _supervisor: String(getField(r, ['Supervisor'], meta.supervisor)), _setor: meta.setor,
-              _servico: String(getField(r, ['Serviço', 'Servico'], '')),
-              _fila: toSeconds(getField(r, ['Tempo na Fila'])),
-              _conv: toSeconds(getField(r, ['Tempo de Conversação', 'Tempo de Conversacao'])),
-              _hold: toSeconds(getField(r, ['Tempo de Hold'])),
-              _pos: toSeconds(getField(r, ['Tempo de Pós-atendimento', 'Tempo de Pos-atendimento'])),
-              _condicao: condicao,
-              _destinoTransf: destinoTransf,
-              _atendida: isAtendida,
-              _transferida: isTransferida
-            };
-          });
-          state.atendidas = state.atendidas.concat(mapped);
-        } else if (type === 'pesquisa') {
-          const mapped = allRows.map(r => {
-            const dt = getField(r, ['Data', 'Data de Atendimento', 'Data Inicial da Chamada']);
-            const meta = findAgentMeta(getField(r, ['Nome completo', 'Agente']));
-            const rawNota = getField(r, ['Resposta1', 'Resposta 1', 'Resposta', 'Nota', 'Avaliação', 'Avaliacao'], '');
-            const notaMatch = String(rawNota).replace(',', '.').match(/-?\d+(\.\d+)?/);
-            const nota = notaMatch ? Number(notaMatch[0]) : 0;
-            const rawAting = String(getField(r, ['%Atingimento', 'Atingimento', '% Atingimento'], '')).replace('%', '').replace(',', '.').trim();
-            let ating = rawAting !== '' ? Number(rawAting) : NaN;
-            if (isNaN(ating)) ating = nota >= 9 ? 100 : (nota >= 4 && nota <= 5 ? 100 : 0);
-            else if (ating > 0 && ating <= 1) ating *= 100;
-            return {
-              _dataStr: formatDateBR(dt), _mes: extractMonthLabel(dt), _trimestre: extractQuarterLabel(dt),
-              _agente: meta.nome, _supervisor: String(getField(r, ['Supervisor'], meta.supervisor)), _setor: meta.setor,
-              _servico: String(getField(r, ['Serviço', 'Servico'], '')),
-              _nota: nota, _atingimento: ating
-            };
-          });
-          state.pesquisa = state.pesquisa.concat(mapped);
-        } else if (type === 'pausas') {
-          const mapped = allRows.map(r => {
-            const dt = getField(r, ['Data', 'Início', 'Inicio']);
-            const meta = findAgentMeta(getField(r, ['Nome completo', 'Agente']));
-            const tipo = String(getField(r, ['Tipo Evento', 'Tipo de pausa', 'Tipo'])).trim();
-            let dur = toSeconds(getField(r, ['Duração', 'Duracao', 'Tempo de Pausa', 'Tempo']));
-            if (dur === 0) {
-              const iniSec = toSeconds(getField(r, ['Início', 'Inicio']));
-              const fimSec = toSeconds(getField(r, ['Fim', 'Final']));
-              if (fimSec > iniSec) dur = fimSec - iniSec;
-            }
-            const lim = toSeconds(getField(r, ['Limite'])) || getPauseLimitSec(tipo);
-            const exc = lim > 0 && dur > lim ? dur - lim : toSeconds(getField(r, ['Atraso', 'Excedido']));
-            return {
-              _dataStr: formatDateBR(dt), _mes: extractMonthLabel(dt), _trimestre: extractQuarterLabel(dt),
-              _agente: meta.nome, _supervisor: String(getField(r, ['Supervisor'], meta.supervisor)), _setor: meta.setor,
-              _tipo: tipo, _duracao: dur, _limite: lim, _excedido: exc
-            };
-          });
-          state.pausas = state.pausas.concat(mapped);
-        } else if (type === 'login') {
-          const mapped = allRows.map(r => {
-            const dt = getField(r, ['Data']);
-            const meta = findAgentMeta(getField(r, ['Nome do agente', 'Nome completo', 'Agente']));
-            const prevRaw = getField(r, ['Horário', 'Horario'], meta.horario);
-            const loginRaw = getField(r, ['Login']);
-            const logoffRaw = getField(r, ['Logoff']);
-            const prevSec = toSeconds(prevRaw);
-            const loginSec = toSeconds(loginRaw);
-            const logoffSec = toSeconds(logoffRaw);
-            let dur = toSeconds(getField(r, ['Duração segundos', 'Duração', 'Duracao']));
-            if (dur === 0 && logoffSec > loginSec) dur = logoffSec - loginSec;
-            let atraso = toSeconds(getField(r, ['Total atraso', 'Atraso']));
-            if (atraso === 0 && prevSec > 0 && loginSec > prevSec) atraso = loginSec - prevSec;
-            return {
-              _dataStr: formatDateBR(dt), _mes: extractMonthLabel(dt), _trimestre: extractQuarterLabel(dt),
-              _agente: meta.nome, _supervisor: String(getField(r, ['Supervisor'], meta.supervisor)), _setor: meta.setor,
-              _horarioPrevisto: extractTimeStr(prevRaw),
-              _login: extractTimeStr(loginRaw),
-              _logoff: extractTimeStr(logoffRaw),
-              _duracao: dur,
-              _atraso: atraso
-            };
-          });
-          state.login = state.login.concat(mapped);
-        }
+        processRowsForType(type, allRows);
 
         const totalBase = state[type].length;
         setUploadStatus(type, `${totalBase} reg.`, true);
@@ -1335,44 +157,44 @@
     };
 
     // ===================== EXPORTAÇÃO EXCEL =====================
-    function exportWorkbook() {
-      if (!window.XLSX) {
-        toast('Biblioteca Excel indisponível.', 'error');
-        return;
-      }
-      const wb = XLSX.utils.book_new();
-      let count = 0;
-      ['atendidas', 'pesquisa', 'pausas', 'login', 'depara', 'limites'].forEach(key => {
-        if (state[key].length) {
-          XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state[key]), key);
-          count++;
+<!-- ... existing code ... -->
+    // ===================== INICIALIZAÇÃO & AUTO-CARREGAMENTO DO GITHUB =====================
+    const AUTO_FILES = [
+      { type: 'depara',    candidates: ['dados/depara.xlsx', 'dados/depara.csv', 'depara.xlsx', 'depara.csv'] },
+      { type: 'limites',   candidates: ['dados/limites.xlsx', 'dados/limites.csv', 'limites.xlsx', 'limites.csv'] },
+      { type: 'atendidas', candidates: ['dados/atendidas.xlsx', 'dados/atendidas.xls', 'dados/atendidas.csv', 'atendidas.xlsx'] },
+      { type: 'pesquisa',  candidates: ['dados/pesquisa.xlsx', 'dados/pesquisa.xls', 'dados/pesquisa.csv', 'pesquisa.xlsx'] },
+      { type: 'pausas',    candidates: ['dados/pausas.xlsx', 'dados/pausas.xls', 'dados/pausas.csv', 'pausas.xlsx'] },
+      { type: 'login',     candidates: ['dados/login.xlsx', 'dados/login.xls', 'dados/login.csv', 'login.xlsx', 'login.csv'] }
+    ];
+
+    async function autoLoadFromGitHub() {
+      if (!window.XLSX || location.protocol === 'file:') return;
+      let loadedCount = 0;
+      for (const item of AUTO_FILES) {
+        for (const path of item.candidates) {
+          try {
+            const resp = await fetch(`${path}?v=${Date.now()}`);
+            if (!resp.ok) continue;
+            const buf = await resp.arrayBuffer();
+            const wb = XLSX.read(buf, { type: 'array', cellDates: true });
+            const ws = wb.Sheets[wb.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+            processRowsForType(item.type, rows);
+            setUploadStatus(item.type, `${state[item.type].length} reg. (GitHub)`, true);
+            loadedCount++;
+            break;
+          } catch {}
         }
-      });
-      if (!count) {
-        toast('Importe pelo menos um arquivo antes de exportar.', 'error');
-        return;
       }
-      XLSX.writeFile(wb, 'desempenho_individual_turismo.xlsx');
-      toast('Planilha consolidada exportada!', 'success');
+      if (loadedCount > 0) {
+        populateFilters();
+        updateStatus();
+        renderAll();
+        toast(`${loadedCount} base(s) carregada(s) automaticamente do GitHub!`, 'success');
+      }
     }
 
-    $('btn-export-excel')?.addEventListener('click', exportWorkbook);
-    $('btn-export-excel-2')?.addEventListener('click', exportWorkbook);
-    $('btn-load-sample')?.addEventListener('click', () => toast('Use os 6 cards abaixo para carregar suas planilhas reais (.xlsx, .xls ou .csv).'));
-
-    ['filter-trimestre', 'filter-mes', 'filter-supervisor', 'filter-setor', 'filter-agente', 'sort-ranking'].forEach(id => {
-      $(id)?.addEventListener('change', renderAll);
-    });
-
-    $('btn-reset-filters')?.addEventListener('click', () => {
-      ['filter-trimestre', 'filter-mes', 'filter-supervisor', 'filter-setor', 'filter-agente'].forEach(id => {
-        const el = $(id);
-        if (el) el.value = 'Todos';
-      });
-      renderAll();
-    });
-
-    // ===================== INICIALIZAÇÃO =====================
     state.depara = safeRead(STORAGE_KEY_DEPARA, []);
     state.limites = safeRead(STORAGE_KEY_LIMITES, []);
     renderConfig();
@@ -1381,6 +203,7 @@
     if (window.lucide?.createIcons) {
       try { window.lucide.createIcons(); } catch {}
     }
+    autoLoadFromGitHub();
   })();
   </script>
 </body>
