@@ -710,6 +710,21 @@
       return tri ? `${tri}/${ano || ''}`.replace(/\/$/, '') : 'Indefinido';
     }
 
+    function findAgentMeta(loginOrName) {
+      const key = normKey(loginOrName);
+      if (!key) {
+        return { login: '', nome: 'Desconhecido', supervisor: 'Sem Supervisor', horario: '08:00:00', setor: 'Turismo' };
+      }
+      const found = state.depara.find(d =>
+        normKey(d.login) === key ||
+        normKey(d.nome) === key ||
+        (d.nome && normKey(d.nome).includes(key)) ||
+        (d.login && key.includes(normKey(d.login)))
+      );
+      if (found) return found;
+      return { login: String(loginOrName), nome: String(loginOrName), supervisor: 'Sem Supervisor', horario: '08:00:00', setor: 'Turismo' };
+    }
+
     function findPauseLimitSec(tipo) {
       const nt = normKey(tipo);
       const found = state.limites.find(l => normKey(l.tipo) === nt || nt.includes(normKey(l.tipo)));
