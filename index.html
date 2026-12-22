@@ -231,9 +231,9 @@
                 <i data-lucide="smile" class="w-4 h-4"></i>
               </div>
             </div>
-            <p id="kpi-pesquisa" class="text-2xl font-extrabold text-slate-900 mt-2 tracking-tight">0.0%</p>
-            <p id="kpi-pesquisa-sub" class="text-xs text-slate-500 mt-1">Meta: 85% • 0 resp.</p>
-            <p id="kpi-pesquisa-transf" class="text-xs font-semibold text-blue-600 mt-0.5">Transferidas: 0 (0%)</p>
+            <p id="kpi-pesquisa" class="text-2xl font-extrabold text-slate-900 mt-2 tracking-tight">0%</p>
+            <p id="kpi-pesquisa-sub" class="text-xs text-slate-500 mt-1">Meta: 85%</p>
+            <p id="kpi-pesquisa-transf" class="text-xs font-semibold text-blue-600 mt-0.5">Transferidas: 0</p>
           </div>
 
           <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:shadow-md transition">
@@ -956,9 +956,9 @@
       if ($('kpi-atendidas')) $('kpi-atendidas').textContent = totalAtend.toLocaleString('pt-BR');
       if ($('kpi-atendidas-sub')) $('kpi-atendidas-sub').textContent = `Transferidas: ${totalTransf.toLocaleString('pt-BR')}`;
       if ($('kpi-tma')) $('kpi-tma').textContent = fmtMS(tmaMedio);
-      if ($('kpi-pesquisa')) $('kpi-pesquisa').textContent = `${avgAting.toFixed(1)}%`;
-      if ($('kpi-pesquisa-sub')) $('kpi-pesquisa-sub').textContent = `Meta: ${META_PESQUISA}% • ${totalResp.toLocaleString('pt-BR')} resp.`;
-      if ($('kpi-pesquisa-transf')) $('kpi-pesquisa-transf').textContent = `Transferidas: ${totalTransf.toLocaleString('pt-BR')} (${pctTransferidas.toFixed(0)}%)`;
+      if ($('kpi-pesquisa')) $('kpi-pesquisa').textContent = `${pctTransferidas.toFixed(0)}%`;
+      if ($('kpi-pesquisa-sub')) $('kpi-pesquisa-sub').textContent = `Meta: ${META_PESQUISA}%`;
+      if ($('kpi-pesquisa-transf')) $('kpi-pesquisa-transf').textContent = `Transferidas: ${totalTransf.toLocaleString('pt-BR')}`;
       if ($('kpi-pausas')) $('kpi-pausas').textContent = fmtHM(totalPausaSec);
       if ($('kpi-pausas-sub')) $('kpi-pausas-sub').textContent = `Atraso/Excedido: ${fmtHMS(totalExcedSec)}`;
       if ($('kpi-login')) $('kpi-login').textContent = `${aderenciaLog.toFixed(1)}%`;
