@@ -390,6 +390,29 @@
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
             <div>
+              <h2 class="text-sm font-bold text-slate-900">Resumo de Pausas por Agente (Soma de Duração &amp; Atraso)</h2>
+              <p class="text-xs text-slate-500">Fórmula: SE(Duração &gt; Limite; Duração - Limite; 00:00:00)</p>
+            </div>
+            <span id="badge-count-pausas-resumo" class="px-2.5 py-1 rounded-full bg-red-50 text-red-700 text-xs font-semibold">0 agentes</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-900 text-white uppercase text-[10px] tracking-wider font-semibold">
+                <tr>
+                  <th class="px-4 py-3">Agente</th>
+                  <th class="px-4 py-3">Supervisor</th>
+                  <th class="px-4 py-3 text-right">Soma de Duração</th>
+                  <th class="px-4 py-3 text-right">Atraso</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-pausas-resumo" class="divide-y divide-slate-100 text-slate-700"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+            <div>
               <h2 class="text-sm font-bold text-slate-900">Ocorrências de Pausas e Excedentes</h2>
               <p class="text-xs text-slate-500">Comparação automática com os limites configurados na aba Configurações</p>
             </div>
@@ -970,7 +993,7 @@
       if ($('kpi-pesquisa')) $('kpi-pesquisa').textContent = `${pctTransferidas.toFixed(0)}%`;
       if ($('kpi-pesquisa-sub')) $('kpi-pesquisa-sub').textContent = `Meta: ${META_PESQUISA}%`;
       if ($('kpi-pesquisa-transf')) $('kpi-pesquisa-transf').textContent = `Transferidas: ${totalTransf.toLocaleString('pt-BR')}`;
-      if ($('kpi-pausas')) $('kpi-pausas').textContent = fmtHM(totalPausaSec);
+      if ($('kpi-pausas')) $('kpi-pausas').textContent = fmtHMS(totalPausaSec);
       if ($('kpi-pausas-sub')) $('kpi-pausas-sub').textContent = `Atraso/Excedido: ${fmtHMS(totalExcedSec)}`;
       if ($('kpi-login')) $('kpi-login').textContent = `${aderenciaLog.toFixed(1)}%`;
       if ($('kpi-login-sub')) $('kpi-login-sub').textContent = `Atrasos: ${fmtHMS(totalAtrasoLogSec)} (${ocAtraso} oc.)`;
@@ -1053,6 +1076,29 @@
         </tr>`).join('');
 
       if ($('badge-count-pausas')) $('badge-count-pausas').textContent = `${fPaus.length} registros`;
+      // Resumo por Agente igual à Tabela Dinâmica do Excel (Soma de Duração e Atraso)
+      const mapPausAg = new Map();
+      fPaus.forEach(r => {
+        if (!mapPausAg.has(r._agente)) {
+          mapPausAg.set(r._agente, { agente: r._agente, supervisor: r._supervisor, duracao: 0, atraso: 0 });
+        }
+        const item = mapPausAg.get(r._agente);
+        item.duracao += r._duracao;
+        item.atraso += r._excedido;
+      });
+      const pausasResumo = [...mapPausAg.values()].sort((a, b) => b.atraso - a.atraso);
+      if ($('badge-count-pausas-resumo')) $('badge-count-pausas-resumo').textContent = `${pausasResumo.length} agentes`;
+      if ($('tbody-pausas-resumo')) {
+        $('tbody-pausas-resumo').innerHTML = pausasResumo.length
+          ? pausasResumo.map(a => `
+            <tr class="hover:bg-slate-50">
+              <td class="px-4 py-2.5 font-medium text-slate-900">${esc(a.agente)}</td>
+              <td class="px-4 py-2.5 text-slate-500">${esc(a.supervisor)}</td>
+              <td class="px-4 py-2.5 text-right font-semibold">${fmtHMS(a.duracao)}</td>
+              <td class="px-4 py-2.5 text-right font-semibold ${a.atraso > 0 ? 'text-red-600' : 'text-slate-700'}">${fmtHMS(a.atraso)}</td>
+            </tr>`).join('')
+          : `<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Sem dados de pausas para o filtro atual.</td></tr>`;
+      }
       if ($('tbody-pausas')) $('tbody-pausas').innerHTML = fPaus.slice(0, 200).map(r => `
         <tr class="hover:bg-slate-50">
           <td class="px-4 py-2">${esc(r._dataStr)}</td>
