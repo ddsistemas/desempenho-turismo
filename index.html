@@ -1341,12 +1341,12 @@
 
     // ===================== INICIALIZAÇÃO & AUTO-CARREGAMENTO DO GITHUB =====================
     const AUTO_FILES = [
-      { type: 'depara',    candidates: ['dados/depara.xlsx', 'dados/depara.csv', 'depara.xlsx', 'depara.csv', 'De para.xlsx', 'dados/De para.xlsx'] },
-      { type: 'limites',   candidates: ['dados/limites.xlsx', 'dados/limites.csv', 'limites.xlsx', 'limites.csv', 'Limite de pausas.xlsx', 'dados/Limite de pausas.xlsx'] },
-      { type: 'atendidas', candidates: ['dados/atendidas.xlsx', 'dados/atendidas.xls', 'dados/atendidas.csv', 'atendidas.xlsx', 'atendidas.xls', 'atendidas.csv', 'Atendidas.xlsx'] },
-      { type: 'pesquisa',  candidates: ['dados/pesquisa.xlsx', 'dados/pesquisa.xls', 'dados/pesquisa.csv', 'pesquisa.xlsx', 'pesquisa.xls', 'pesquisa.csv', 'Pesquisa.xlsx'] },
-      { type: 'pausas',    candidates: ['dados/pausas.xlsx', 'dados/pausas.xls', 'dados/pausas.csv', 'pausas.xlsx', 'pausas.xls', 'pausas.csv', 'Pausas.xlsx'] },
-      { type: 'login',     candidates: ['dados/login.xlsx', 'dados/login.xls', 'dados/login.csv', 'login.xlsx', 'login.xls', 'login.csv', 'Login.xlsx', 'Login.csv'] }
+      { type: 'atendidas', candidates: ['Atendidas.xls', 'Atendidas.xlsx', 'atendidas.xls', 'atendidas.xlsx', 'dados/Atendidas.xls', 'dados/atendidas.xlsx', 'atendidas.csv'] },
+      { type: 'pesquisa',  candidates: ['Pesquisa.xls', 'Pesquisa.xlsx', 'pesquisa.xls', 'pesquisa.xlsx', 'dados/Pesquisa.xls', 'dados/pesquisa.xlsx', 'pesquisa.csv'] },
+      { type: 'pausas',    candidates: ['Pausas.xls', 'Pausas.xlsx', 'pausas.xls', 'pausas.xlsx', 'dados/Pausas.xls', 'dados/pausas.xlsx', 'pausas.csv'] },
+      { type: 'login',     candidates: ['Login.xls', 'Login.xlsx', 'Login.csv', 'login.xls', 'login.xlsx', 'login.csv', 'dados/login.csv', 'dados/login.xlsx'] },
+      { type: 'depara',    candidates: ['De para.xlsx', 'De para.xls', 'depara.xlsx', 'depara.csv', 'dados/depara.xlsx', 'dados/depara.csv'] },
+      { type: 'limites',   candidates: ['Limite de pausas.xlsx', 'Limite de pausas.xls', 'limites.xlsx', 'limites.csv', 'dados/limites.xlsx', 'dados/limites.csv'] }
     ];
 
     async function autoLoadFromGitHub() {
