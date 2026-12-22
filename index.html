@@ -962,10 +962,10 @@
       const fPaus = applyFilter(state.pausas);
       const fLog = applyFilter(state.login);
 
-      // KPIs
-      const totalAtend = fAtend.length;
+      // KPIs (usando as regras exatas das fórmulas de Atendida e Transferida)
+      const totalAtend = fAtend.reduce((acc, r) => acc + (r._atendida ? 1 : 0), 0);
       const totalTransf = fAtend.reduce((acc, r) => acc + (r._transferida ? 1 : 0), 0);
-      const somaTMA = fAtend.reduce((acc, r) => acc + (r._conv + r._hold + r._pos), 0);
+      const somaTMA = fAtend.reduce((acc, r) => acc + (r._atendida ? (r._conv + r._hold + r._pos) : 0), 0);
       const tmaMedio = totalAtend > 0 ? somaTMA / totalAtend : 0;
 
       const totalResp = fPesq.length;
@@ -998,7 +998,14 @@
         }
         return mapAg.get(r._agente);
       };
-      fAtend.forEach(r => { const a = ensureAg(r); a.atendidas++; if (r._transferida) a.transferidas++; a.tmaSoma += (r._conv + r._hold + r._pos); });
+      fAtend.forEach(r => {
+        const a = ensureAg(r);
+        if (r._atendida) {
+          a.atendidas++;
+          a.tmaSoma += (r._conv + r._hold + r._pos);
+        }
+        if (r._transferida) a.transferidas++;
+      });
       fPesq.forEach(r => { const a = ensureAg(r); a.pesqSoma += r._atingimento; a.pesqQtd++; });
       fPaus.forEach(r => { const a = ensureAg(r); a.pausaExc += r._excedido; });
 
@@ -1099,6 +1106,7 @@
       // Evolução diária
       const byDay = new Map();
       fAtend.forEach(r => {
+        if (!r._atendida) return;
         if (!byDay.has(r._dataStr)) byDay.set(r._dataStr, { a: 0, pSoma: 0, pQtd: 0 });
         byDay.get(r._dataStr).a++;
       });
@@ -1216,10 +1224,20 @@
           saveConfig();
           renderConfig();
         } else if (type === 'atendidas') {
+          const DESTINOS_VALIDOS = new Set(['8001', '8003', '8013']);
           const mapped = allRows.map(r => {
             const dt = getField(r, ['Data', 'Data Inicial da Chamada']);
             const meta = findAgentMeta(getField(r, ['Nome completo', 'Agente']));
-            const transfRaw = getField(r, ['Transferidas', 'Destino transferência']);
+            const condicao = String(getField(r, ['Condição de Desligamento', 'Condicao de Desligamento'], '')).trim();
+            const destinoTransf = String(getField(r, ['Destino transferência', 'Destino transferencia'], '')).trim();
+
+            const isDestinoValido = DESTINOS_VALIDOS.has(destinoTransf);
+            // Fórmula da coluna AA (Transferida)
+            const isTransferida = isDestinoValido;
+            // Fórmula da coluna Z (Atendida)
+            const condNorm = normKey(condicao);
+            const isAtendida = condNorm === 'chamada normal' || (condNorm === 'chamada transferida' && isDestinoValido);
+
             return {
               _dataStr: formatDateBR(dt), _mes: extractMonthLabel(dt), _trimestre: extractQuarterLabel(dt),
               _agente: meta.nome, _supervisor: String(getField(r, ['Supervisor'], meta.supervisor)), _setor: meta.setor,
@@ -1228,7 +1246,10 @@
               _conv: toSeconds(getField(r, ['Tempo de Conversação', 'Tempo de Conversacao'])),
               _hold: toSeconds(getField(r, ['Tempo de Hold'])),
               _pos: toSeconds(getField(r, ['Tempo de Pós-atendimento', 'Tempo de Pos-atendimento'])),
-              _transferida: Boolean(transfRaw && String(transfRaw) !== '0' && String(transfRaw).toLowerCase() !== 'não')
+              _condicao: condicao,
+              _destinoTransf: destinoTransf,
+              _atendida: isAtendida,
+              _transferida: isTransferida
             };
           });
           state.atendidas = state.atendidas.concat(mapped);
