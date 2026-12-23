@@ -142,7 +142,7 @@
 
       <!-- ABA: DASHBOARD -->
       <section id="tab-dashboard" class="space-y-6">
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
           <!-- 1. Atendidas -->
           <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:shadow-md transition">
             <div class="flex items-start justify-between gap-2">
@@ -180,7 +180,19 @@
             <p id="kpi-pesquisa-transf" class="text-xs font-semibold text-blue-600 mt-0.5">Transferidas: 0</p>
           </div>
 
-          <!-- 4. Atraso de Pausas -->
+          <!-- 4. Média Nota Pesquisa (N1, Suporte, SAC) -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:shadow-md transition">
+            <div class="flex items-start justify-between gap-2">
+              <p class="text-xs font-semibold text-slate-500">Média Nota Pesquisa</p>
+              <div class="w-8 h-8 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
+                <i data-lucide="star" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <p id="kpi-nota-pesquisa" class="text-2xl font-extrabold text-slate-900 mt-2 tracking-tight">0,00</p>
+            <p id="kpi-nota-pesquisa-sub" class="text-xs text-slate-500 mt-1">0 resp. (N1 • Sup • SAC)</p>
+          </div>
+
+          <!-- 5. Atraso de Pausas -->
           <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:shadow-md transition">
             <div class="flex items-start justify-between gap-2">
               <p class="text-xs font-semibold text-slate-500">Atraso de Pausas</p>
@@ -192,7 +204,7 @@
             <p id="kpi-pausas-sub" class="text-xs text-slate-600 font-medium mt-1">Toilet: 0 • tempo de pausa: 00:00:00</p>
           </div>
 
-          <!-- 5. Média Logado / Dia -->
+          <!-- 6. Média Logado / Dia -->
           <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:shadow-md transition">
             <div class="flex items-start justify-between gap-2">
               <p class="text-xs font-semibold text-slate-500">Média Logado / Dia</p>
@@ -865,6 +877,8 @@
       const tma = fAt.length > 0 ? totConv / fAt.length : 0;
 
       const totResp = fPesq.length;
+      const somaNotas = fPesq.reduce((a, r) => a + (Number(r._nota) || 0), 0);
+      const mediaNota = totResp > 0 ? somaNotas / totResp : 0;
       const pctPesq = totTransf > 0 ? (totResp / totTransf) * 100 : 0;
       const pctTransf = totAtend > 0 ? (totTransf / totAtend) * 100 : 0;
 
@@ -885,6 +899,8 @@
       $('kpi-pesquisa').textContent = `${pctTransf.toFixed(0)}%`;
       $('kpi-pesquisa-sub').textContent = `Meta: 85%`;
       $('kpi-pesquisa-transf').textContent = `Transferidas: ${totTransf.toLocaleString('pt-BR')}`;
+      $('kpi-nota-pesquisa').textContent = mediaNota.toFixed(2).replace('.', ',');
+      $('kpi-nota-pesquisa-sub').textContent = `${totResp.toLocaleString('pt-BR')} resp. (N1 • Sup • SAC)`;
       $('kpi-pausas').textContent = fmtHMS(totAtrasoPausa);
       $('kpi-pausas-sub').textContent = `Toilet: ${totToiletQtd} • tempo de pausa: ${fmtHMS(totToiletSec)}`;
       $('kpi-login').textContent = fmtHMS(mediaLogado);
@@ -1101,12 +1117,20 @@
       await tryFetchExcel(['De para.xlsx', 'De para.xls', 'DePara.xlsx', 'De_para.xlsx'], 'depara');
       await tryFetchExcel(['Limite de Pausas.xlsx', 'Limite de pausas.xlsx', 'Limite de Pausas.xls', 'Limites.xlsx'], 'limites');
 
-      const [cAt, cPe, cPa, cLo] = await Promise.all([
+      const [cAt, cPeN1, cPeSup, cPeSac, cPa, cLo] = await Promise.all([
         loadMonthlyBases('atendidas', 'Atendidas', ['xls', 'xlsx', 'csv']),
-        loadMonthlyBases('pesquisa', 'Pesquisa', ['xls', 'xlsx', 'csv']),
+        loadMonthlyBases('pesquisa', 'Pesquisa_N1', ['xls', 'xlsx', 'csv']),
+        loadMonthlyBases('pesquisa', 'Pesquisa_Suporte', ['xls', 'xlsx', 'csv']),
+        loadMonthlyBases('pesquisa', 'Pesquisa_SAC', ['xls', 'xlsx', 'csv']),
         loadMonthlyBases('pausas', 'Pausas', ['xls', 'xlsx', 'csv']),
         loadMonthlyBases('login', 'Login', ['csv', 'xls', 'xlsx'])
       ]);
+
+      // Fallback caso não encontre os 3 arquivos separados e exista apenas Pesquisa
+      let cPe = cPeN1 + cPeSup + cPeSac;
+      if (cPe === 0) {
+        cPe = await loadMonthlyBases('pesquisa', 'Pesquisa', ['xls', 'xlsx', 'csv']);
+      }
 
       populateFilters();
       renderAll();
