@@ -135,16 +135,17 @@
     <div class="p-6 flex-1 space-y-6">
 
       <!-- ABA: DASHBOARD -->
-      <section id="tab-dashboard" class="space-y-6">
-        <!-- 5 Cards de KPI -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
-          <!-- 1. Atendidas -->
+          <!-- 2. TMA (média da coluna conversação) -->
           <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:shadow-md transition">
             <div class="flex items-start justify-between gap-2">
-              <p class="text-xs font-semibold text-slate-500">Atendidas</p>
-              <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                <i data-lucide="phone-incoming" class="w-4 h-4"></i>
+              <p class="text-xs font-semibold text-slate-500">TMA</p>
+              <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                <i data-lucide="timer" class="w-4 h-4"></i>
               </div>
+            </div>
+            <p id="kpi-tma" class="text-2xl font-extrabold text-slate-900 mt-2 tracking-tight">00:00</p>
+            <p id="kpi-tma-sub" class="text-xs text-slate-500 font-medium mt-1">Tempo de conversação</p>
+          </div>
             </div>
             <p id="kpi-atendidas" class="text-2xl font-extrabold text-slate-900 mt-2 tracking-tight">0</p>
             <p id="kpi-atendidas-sub" class="text-xs text-emerald-600 font-semibold mt-1">Transferidas: 0</p>
@@ -747,8 +748,9 @@
       // KPIs
       const totAtend = fAt.reduce((a, r) => a + r._qtd, 0);
       const totTransf = fAt.reduce((a, r) => a + r._transf, 0);
-      const totConv = fAt.reduce((a, r) => a + r._conv, 0);
-      const tma = totAtend > 0 ? totConv / totAtend : 0;
+      const fAtComConv = fAt.filter(r => r._conv > 0);
+      const totConv = fAtComConv.reduce((a, r) => a + r._conv, 0);
+      const tma = fAtComConv.length > 0 ? totConv / fAtComConv.length : 0;
 
       const totResp = fPesq.length;
       const pctPesq = totTransf > 0 ? (totResp / totTransf) * 100 : 0;
@@ -766,6 +768,7 @@
       $('kpi-atendidas').textContent = totAtend.toLocaleString('pt-BR');
       $('kpi-atendidas-sub').textContent = `Transferidas: ${totTransf.toLocaleString('pt-BR')}`;
       $('kpi-tma').textContent = fmtMS(tma);
+      $('kpi-tma-sub').textContent = 'Tempo de conversação';
       $('kpi-pesquisa').textContent = `${pctTransf.toFixed(0)}%`;
       $('kpi-pesquisa-sub').textContent = `Meta: 85%`;
       $('kpi-pesquisa-transf').textContent = `Transferidas: ${totTransf.toLocaleString('pt-BR')}`;
@@ -780,7 +783,7 @@
         if (!mapAg[ag]) {
           mapAg[ag] = {
             agente: ag, supervisor: sup || 'Sem Supervisor',
-            atendidas: 0, transf: 0, conv: 0,
+            atendidas: 0, transf: 0, conv: 0, convCnt: 0,
             resp: 0, notaSum: 0,
             pausaDur: 0, pausaAtraso: 0, toiletQtd: 0, toiletSec: 0,
             loginAtraso: 0
@@ -788,7 +791,15 @@
         }
         return mapAg[ag];
       };
-      fAt.forEach(r => { const o = ensure(r._agente, r._supervisor); o.atendidas += r._qtd; o.transf += r._transf; o.conv += r._conv; });
+      fAt.forEach(r => {
+        const o = ensure(r._agente, r._supervisor);
+        o.atendidas += r._qtd;
+        o.transf += r._transf;
+        if (r._conv > 0) {
+          o.conv += r._conv;
+          o.convCnt += 1;
+        }
+      });
       fPesq.forEach(r => { const o = ensure(r._agente, r._supervisor); o.resp += 1; o.notaSum += r._nota; });
       fPaus.forEach(r => {
         const o = ensure(r._agente, r._supervisor);
@@ -800,7 +811,7 @@
 
       const listAg = Object.values(mapAg).map(o => ({
         ...o,
-        tma: o.atendidas > 0 ? o.conv / o.atendidas : 0,
+        tma: o.convCnt > 0 ? o.conv / o.convCnt : 0,
         ating: o.transf > 0 ? (o.resp / o.transf) * 100 : 0
       }));
 
