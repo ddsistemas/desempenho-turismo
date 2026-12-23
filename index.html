@@ -639,77 +639,88 @@
         return;
       }
 
+      if (type === 'pesquisa') {
+        state.pesquisa = rows.map(r => {
+          const agRaw = getVal(r, ['nome completo', 'nome do agente', 'agente', 'nome', 'operador']);
+          const info = lookupDePara(agRaw);
+          const dataBR = parseDateBR(getVal(r, ['data', 'dia', 'inicio', 'data inicial']));
+          const { mes, tri } = getMesTrimestre(dataBR);
+          const notaRaw = getVal(r, ['nota', 'resposta 1', 'resposta', 'avaliacao', 'pesquisa', 'valor']);
+          const notaNum = parseFloat(String(notaRaw || '').replace(',', '.').replace(/[^\d.]/g, ''));
+          return {
+            _data: dataBR,
+            _mes: mes,
+            _tri: tri,
+            _agente: info.nome,
+            _supervisor: info.supervisor,
+            _setor: info.setor,
+            _nota: isNaN(notaNum) ? 0 : notaNum
+          };
+        }).filter(r => r._agente && r._nota >= 0);
+        return;
+      }
+
       if (type === 'login') {
         const rawLogin = [];
-        const hasDateTime = v => /\d{4}-\d{2}-\d{2}|\d{2}\/\d{2}\/\d{4}/.test(String(v || ''));
+        const isDateTimeVal = v => {
+          if (v instanceof Date && !isNaN(v)) return true;
+          const s = String(v || '');
+          return /\d{4}-\d{2}-\d{2}|\d{2}\/\d{2}\/\d{4}/.test(s);
+        };
 
-        // Verifica se a planilha/CSV veio sem cabeçalho (ex.: Financeiro, "Nome", "login", "2026-10-01 08:04:52", "2026-10-01 13:57:07")
-        const isSingleColCSV = rawMatrix.length > 0 && rawMatrix[0].length === 1 && String(rawMatrix[0][0]).includes(',');
-        const isMultiColNoHeader = rawMatrix.length > 0 && rawMatrix[0].length >= 5 && hasDateTime(rawMatrix[0][3]);
+        // Leitura universal pela rawMatrix (funciona com ou sem cabeçalho, 1 coluna CSV ou várias colunas)
+        for (let idx = 0; idx < rawMatrix.length; idx++) {
+          const lineArr = rawMatrix[idx];
+          if (!lineArr || lineArr.length === 0) continue;
 
-        if (isSingleColCSV || isMultiColNoHeader) {
-          for (const lineArr of rawMatrix) {
-            let clean = [];
-            if (isSingleColCSV) {
-              const line = String(lineArr[0] || '').trim();
-              if (!line) continue;
-              const parts = line.match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || [];
-              clean = parts.map(p => p.replace(/^"|"$/g, '').trim());
-            } else {
-              clean = lineArr.map(v => v instanceof Date ? v : String(v || '').replace(/^"|"$/g, '').trim());
-            }
-            if (clean.length < 5) continue;
-            const [setorRaw, nomeRaw, loginId, dtIni, dtFim] = clean;
-            const info = lookupDePara(loginId || nomeRaw);
-            const dataBR = parseDateBR(dtIni);
-            if (!dataBR) continue;
-            const { mes, tri } = getMesTrimestre(dataBR);
-            const loginSec = toSeconds(dtIni);
-            const logoffSec = toSeconds(dtFim);
-            const logadoSec = (logoffSec > loginSec && loginSec > 0) ? (logoffSec - loginSec) : 0;
-            rawLogin.push({
-              _data: dataBR, _mes: mes, _tri: tri,
-              _agente: info.nome || String(nomeRaw || ''),
-              _supervisor: info.supervisor,
-              _setor: info.setor || String(setorRaw || '') || 'Turismo',
-              _horario: info.horario || '',
-              _loginSec: loginSec, _logoffSec: logoffSec,
-              _loginStr: loginSec ? fmtHMS(loginSec) : '',
-              _logoffStr: logoffSec ? fmtHMS(logoffSec) : '',
-              _logado: logadoSec,
-              _atraso: 0
-            });
+          let cols = [];
+          if (lineArr.length === 1 && String(lineArr[0]).includes(',')) {
+            const line = String(lineArr[0] || '').trim();
+            if (!line) continue;
+            cols = (line.match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || [])
+              .map(p => p.replace(/^"|"$/g, '').trim());
+          } else {
+            cols = lineArr.map(v => v instanceof Date ? v : String(v ?? '').replace(/^"|"$/g, '').trim());
           }
-        } else {
-          for (const r of rows) {
-            const agRaw = getVal(r, ['nome completo', 'nome do agente', 'agente', 'nome', 'operador']);
-            const info = lookupDePara(agRaw);
-            const dataBR = parseDateBR(getVal(r, ['data', 'dia', 'login', 'entrada', 'inicio']));
-            const { mes, tri } = getMesTrimestre(dataBR);
-            const loginVal = getVal(r, ['login', 'entrada', 'inicio', 'hora login', 'logon']);
-            const logoffVal = getVal(r, ['logoff', 'saida', 'fim', 'hora logoff']);
-            const logadoVal = getVal(r, ['tempo logado', 'logado', 'duracao', 'total']);
 
-            const loginSec = toSeconds(loginVal);
-            const logoffSec = toSeconds(logoffVal);
-            let logadoSec = toSeconds(logadoVal);
-            if (!logadoSec && logoffSec > loginSec && loginSec > 0) {
-              logadoSec = logoffSec - loginSec;
-            }
-            if (!info.nome) continue;
-            rawLogin.push({
-              _data: dataBR, _mes: mes, _tri: tri,
-              _agente: info.nome,
-              _supervisor: info.supervisor,
-              _setor: info.setor,
-              _horario: info.horario || '',
-              _loginSec: loginSec, _logoffSec: logoffSec,
-              _loginStr: loginSec ? fmtHMS(loginSec) : '',
-              _logoffStr: logoffSec ? fmtHMS(logoffSec) : '',
-              _logado: logadoSec,
-              _atraso: 0
-            });
-          }
+          // Encontra automaticamente as colunas de Data/Hora (Login e Logoff)
+          const dtIndices = [];
+          cols.forEach((v, i) => { if (isDateTimeVal(v)) dtIndices.push(i); });
+          if (dtIndices.length === 0) continue; // pula linhas de cabeçalho ou vazias
+
+          const dtIni = cols[dtIndices[0]];
+          const dtFim = dtIndices.length >= 2 ? cols[dtIndices[1]] : '';
+          const dataBR = parseDateBR(dtIni);
+          if (!dataBR) continue;
+
+          // Identifica Setor, Nome e Login pelas posições antes da primeira data
+          const setorRaw = cols[0] && !isDateTimeVal(cols[0]) ? String(cols[0]) : 'Turismo';
+          const nomeRaw = cols[1] && !isDateTimeVal(cols[1]) ? String(cols[1]) : '';
+          const loginId = cols[2] && !isDateTimeVal(cols[2]) ? String(cols[2]) : '';
+          const agKey = loginId || nomeRaw;
+          if (!agKey) continue;
+
+          const info = lookupDePara(agKey);
+          const { mes, tri } = getMesTrimestre(dataBR);
+          const loginSec = toSeconds(dtIni);
+          const logoffSec = toSeconds(dtFim);
+          const logadoSec = (logoffSec > loginSec && loginSec > 0) ? (logoffSec - loginSec) : 0;
+
+          rawLogin.push({
+            _data: dataBR,
+            _mes: mes,
+            _tri: tri,
+            _agente: info.nome !== agKey ? info.nome : (nomeRaw || agKey),
+            _supervisor: info.supervisor,
+            _setor: info.setor || setorRaw || 'Turismo',
+            _horario: info.horario || '',
+            _loginSec: loginSec,
+            _logoffSec: logoffSec,
+            _loginStr: loginSec ? fmtHMS(loginSec) : '',
+            _logoffStr: logoffSec ? fmtHMS(logoffSec) : '',
+            _logado: logadoSec,
+            _atraso: 0
+          });
         }
 
         // Calcula o atraso apenas no 1º login de cada agente por dia (turnos: 8h, 10h, 12h, 13h, 14h)
