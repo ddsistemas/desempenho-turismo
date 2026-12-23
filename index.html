@@ -1050,32 +1050,68 @@
     }
 
     // ===== Auto-load GitHub =====
-    async function tryFetchExcel(candidates, type) {
+    async function tryFetchExcel(candidates, type, append = false) {
       for (const name of candidates) {
         try {
           const res = await fetch(encodeURI(name) + '?v=' + Date.now());
           if (!res.ok) continue;
           const buf = await res.arrayBuffer();
           const wb = XLSX.read(buf, { type: 'array', cellDates: true });
+          const prev = append ? [...state[type]] : [];
           processWorkbook(wb, type);
+          if (append && prev.length) {
+            state[type] = [...prev, ...state[type]];
+          }
           return true;
         } catch (e) {}
       }
       return false;
     }
 
+    async function loadMonthlyBases(type, baseName, exts) {
+      const mesesMap = [
+        ['01', 'jan'], ['02', 'fev'], ['03', 'mar'], ['04', 'abr'],
+        ['05', 'mai'], ['06', 'jun'], ['07', 'jul'], ['08', 'ago'],
+        ['09', 'set'], ['10', 'out'], ['11', 'nov'], ['12', 'dez']
+      ];
+      const anos = ['26', '27'];
+      let carregados = 0;
+
+      // Busca todos os arquivos no padrão: 10_out_26_Atendidas.xls, 11_nov_26_Atendidas.xls, etc.
+      for (const ano of anos) {
+        for (const [num, sigla] of mesesMap) {
+          const prefixo = `${num}_${sigla}_${ano}_${baseName}`;
+          const candidates = exts.map(ext => `${prefixo}.${ext}`);
+          const ok = await tryFetchExcel(candidates, type, true);
+          if (ok) carregados++;
+        }
+      }
+
+      // Fallback para o nome antigo sem prefixo de data, caso ainda exista no repositório
+      if (carregados === 0) {
+        const fallbackCandidates = exts.map(ext => `${baseName}.${ext}`);
+        const ok = await tryFetchExcel(fallbackCandidates, type, false);
+        if (ok) carregados++;
+      }
+
+      return carregados;
+    }
+
     async function autoLoadBases() {
       await tryFetchExcel(['De para.xlsx', 'De para.xls', 'DePara.xlsx', 'De_para.xlsx'], 'depara');
       await tryFetchExcel(['Limite de Pausas.xlsx', 'Limite de pausas.xlsx', 'Limite de Pausas.xls', 'Limites.xlsx'], 'limites');
-      await Promise.all([
-        tryFetchExcel(['Atendidas.xls', 'Atendidas.xlsx', 'Atendidas.csv'], 'atendidas'),
-        tryFetchExcel(['Pesquisa.xls', 'Pesquisa.xlsx', 'Pesquisa.csv'], 'pesquisa'),
-        tryFetchExcel(['Pausas.xls', 'Pausas.xlsx', 'Pausas.csv'], 'pausas'),
-        tryFetchExcel(['Login.xls', 'Login.xlsx', 'Login.csv'], 'login')
+
+      const [cAt, cPe, cPa, cLo] = await Promise.all([
+        loadMonthlyBases('atendidas', 'Atendidas', ['xls', 'xlsx', 'csv']),
+        loadMonthlyBases('pesquisa', 'Pesquisa', ['xls', 'xlsx', 'csv']),
+        loadMonthlyBases('pausas', 'Pausas', ['xls', 'xlsx', 'csv']),
+        loadMonthlyBases('login', 'Login', ['csv', 'xls', 'xlsx'])
       ]);
+
       populateFilters();
       renderAll();
-      $('status-autoload').textContent = 'Bases sincronizadas.';
+      const totalArquivos = cAt + cPe + cPa + cLo;
+      $('status-autoload').textContent = `Bases sincronizadas (${totalArquivos} arquivo(s) mensal(is)).`;
     }
 
     // ===== Eventos =====
