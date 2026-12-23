@@ -134,6 +134,12 @@
     <!-- Área de Conteúdo -->
     <div class="p-6 flex-1 space-y-6">
 
+      <!-- Identificação do Agente Selecionado -->
+      <div id="selected-agent-banner" class="hidden -mb-2">
+        <p id="selected-agent-name" class="text-lg font-bold text-slate-900 leading-tight"></p>
+        <p id="selected-agent-supervisor" class="text-xs font-medium text-slate-500 mt-0.5"></p>
+      </div>
+
       <!-- ABA: DASHBOARD -->
       <section id="tab-dashboard" class="space-y-6">
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
@@ -802,6 +808,20 @@
       const fPesq = filterRows(state.pesquisa);
       const fPaus = filterRows(state.pausas);
       const fLog = filterRows(state.login);
+
+      // Atualiza o cabeçalho do agente selecionado (nome completo + supervisão)
+      const agSel = $('filter-agente').value;
+      const bannerEl = $('selected-agent-banner');
+      if (agSel) {
+        const refRow = [...fAt, ...fPesq, ...fPaus, ...fLog].find(r => r._agente === agSel)
+          || [...state.atendidas, ...state.pesquisa, ...state.pausas, ...state.login].find(r => r._agente === agSel);
+        const supName = (refRow && refRow._supervisor) ? refRow._supervisor : (lookupDePara(agSel).supervisor || 'Sem Supervisor');
+        $('selected-agent-name').textContent = agSel;
+        $('selected-agent-supervisor').textContent = `Supervisão: ${supName}`;
+        bannerEl.classList.remove('hidden');
+      } else {
+        bannerEl.classList.add('hidden');
+      }
 
       // KPIs
       const totAtend = fAt.reduce((a, r) => a + r._qtd, 0);
