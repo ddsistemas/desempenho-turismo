@@ -76,7 +76,6 @@
     <header class="bg-white border-b border-slate-200 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
       <div class="flex-1 text-center lg:text-center">
         <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">Desempenho Individual</h1>
-        <p class="text-sm font-medium text-slate-500 mt-0.5">N1 - Turismo</p>
       </div>
       <!-- Logo apenas símbolo em tamanho maior -->
       <div class="flex items-center justify-center shrink-0" title="Clube Bancorbrás">
@@ -676,6 +675,12 @@
           r._excedido = 0;
         }
       });
+    }
+
+    function lookupLimite(tipo) {
+      const k = normKey(tipo);
+      const found = state.limites.find(l => normKey(l.tipo) === k);
+      return found ? toSeconds(found.limite) : 0;
     }
 
     // ===== Filtros =====
