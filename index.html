@@ -580,7 +580,19 @@
           }
 
           const transf = isDestinoValido ? 1 : 0;
-          const conv = toSeconds(getVal(r, ['tempo de conversacao', 'tempo conversacao', 'conversacao', 'conv', 'falando']));
+          // Coluna H (Tempo de Conversação) já vem em segundos na planilha Atendidas
+          const convRaw = getVal(r, ['tempo de conversacao', 'tempo conversacao', 'conversacao', 'conv', 'falando']);
+          let conv = 0;
+          if (typeof convRaw === 'number') {
+            conv = Math.round(convRaw);
+          } else if (convRaw !== '' && convRaw !== null && convRaw !== undefined) {
+            const sConv = String(convRaw).trim();
+            if (!sConv.includes(':') && !isNaN(parseFloat(sConv.replace(',', '.')))) {
+              conv = Math.round(parseFloat(sConv.replace(',', '.')));
+            } else {
+              conv = toSeconds(convRaw);
+            }
+          }
           return {
             _data: dataBR,
             _mes: mes,
@@ -593,57 +605,6 @@
             _conv: conv
           };
         }).filter(r => r._agente);
-        return;
-      }
-
-      if (type === 'pesquisa') {
-        state.pesquisa = rows.map(r => {
-          const agRaw = getVal(r, ['nome completo', 'nome do agente', 'agente', 'nome', 'operador']);
-          const info = lookupDePara(agRaw);
-          const dataBR = parseDateBR(getVal(r, ['data', 'dia', 'inicio']));
-          const { mes, tri } = getMesTrimestre(dataBR);
-          const notaRaw = getVal(r, ['nota', 'avaliacao', 'satisfacao', 'score', 'csat', 'resposta']);
-          const nota = parseFloat(String(notaRaw || '').replace(',', '.')) || 0;
-          return {
-            _data: dataBR,
-            _mes: mes,
-            _tri: tri,
-            _agente: info.nome,
-            _supervisor: info.supervisor,
-            _setor: info.setor,
-            _nota: nota
-          };
-        }).filter(r => r._agente);
-        return;
-      }
-
-      if (type === 'pausas') {
-        state.pausas = rows.map((r, idx) => {
-          const rawRow = rawMatrix[idx + 1] || [];
-          const agRaw = getVal(r, ['nome completo', 'nome do agente', 'agente', 'nome', 'operador']) || rawRow[1] || rawRow[0];
-          const info = lookupDePara(agRaw);
-          const dataBR = parseDateBR(getVal(r, ['data', 'dia', 'inicio']) || rawRow[3]);
-          const { mes, tri } = getMesTrimestre(dataBR);
-          const tipo = String(getVal(r, ['tipo evento', 'tipo de pausa', 'tipo', 'evento', 'pausa']) || rawRow[6] || '').trim();
-          const durVal = getVal(r, ['duracao', 'tempo pausa', 'tempo', 'total']);
-          let dur = toSeconds(durVal);
-          if (!dur && rawRow[5] !== undefined && rawRow[5] !== '') {
-            dur = toSeconds(rawRow[5]);
-          }
-          return {
-            _data: dataBR,
-            _mes: mes,
-            _tri: tri,
-            _agente: info.nome,
-            _supervisor: info.supervisor,
-            _setor: info.setor,
-            _tipo: tipo,
-            _dur: dur,
-            _limite: 0,
-            _atraso: 0
-          };
-        }).filter(r => r._agente && r._tipo);
-        recalculatePauses();
         return;
       }
 
@@ -747,9 +708,8 @@
       // KPIs
       const totAtend = fAt.reduce((a, r) => a + r._qtd, 0);
       const totTransf = fAt.reduce((a, r) => a + r._transf, 0);
-      const fAtComConv = fAt.filter(r => r._conv > 0);
-      const totConv = fAtComConv.reduce((a, r) => a + r._conv, 0);
-      const tma = fAtComConv.length > 0 ? totConv / fAtComConv.length : 0;
+      const totConv = fAt.reduce((a, r) => a + r._conv, 0);
+      const tma = fAt.length > 0 ? totConv / fAt.length : 0;
 
       const totResp = fPesq.length;
       const pctPesq = totTransf > 0 ? (totResp / totTransf) * 100 : 0;
@@ -794,10 +754,8 @@
         const o = ensure(r._agente, r._supervisor);
         o.atendidas += r._qtd;
         o.transf += r._transf;
-        if (r._conv > 0) {
-          o.conv += r._conv;
-          o.convCnt += 1;
-        }
+        o.conv += r._conv;
+        o.convCnt += 1;
       });
       fPesq.forEach(r => { const o = ensure(r._agente, r._supervisor); o.resp += 1; o.notaSum += r._nota; });
       fPaus.forEach(r => {
