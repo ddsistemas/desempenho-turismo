@@ -771,6 +771,21 @@
     }
 
     // ===== Filtros =====
+    function updateAgentOptions() {
+      const sup = $('filter-supervisor').value;
+      const set = $('filter-setor').value;
+      const all = [...state.atendidas, ...state.pesquisa, ...state.pausas, ...state.login];
+      const filtered = all.filter(r =>
+        (!sup || r._supervisor === sup) &&
+        (!set || r._setor === set)
+      );
+      const el = $('filter-agente');
+      const cur = el.value;
+      const uniq = [...new Set(filtered.map(r => r._agente).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      el.innerHTML = `<option value="">Todos Agentes</option>` + uniq.map(v => `<option value="${v}">${v}</option>`).join('');
+      el.value = uniq.includes(cur) ? cur : '';
+    }
+
     function populateFilters() {
       const all = [...state.atendidas, ...state.pesquisa, ...state.pausas, ...state.login];
       const fill = (id, values, labelAll) => {
@@ -784,7 +799,7 @@
       fill('filter-mes', all.map(r => r._mes), 'Todos os Meses');
       fill('filter-supervisor', all.map(r => r._supervisor), 'Todos Supervisores');
       fill('filter-setor', all.map(r => r._setor), 'Todos Setores');
-      fill('filter-agente', all.map(r => r._agente), 'Todos Agentes');
+      updateAgentOptions();
     }
 
     function filterRows(arr) {
@@ -1035,11 +1050,17 @@
     });
 
     ['filter-trimestre', 'filter-mes', 'filter-supervisor', 'filter-setor', 'filter-agente', 'ranking-sort'].forEach(id => {
-      $(id).addEventListener('change', renderAll);
+      $(id).addEventListener('change', () => {
+        if (id === 'filter-supervisor' || id === 'filter-setor') {
+          updateAgentOptions();
+        }
+        renderAll();
+      });
     });
 
     $('btn-reset-filters').addEventListener('click', () => {
       ['filter-trimestre', 'filter-mes', 'filter-supervisor', 'filter-setor', 'filter-agente'].forEach(id => $(id).value = '');
+      updateAgentOptions();
       renderAll();
     });
 
