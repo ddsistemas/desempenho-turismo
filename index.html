@@ -324,29 +324,23 @@
             </table>
           </div>
         </div>
-      </section>
 
-      <!-- ABA: LOGIN & JORNADA -->
-      <section id="tab-login" class="hidden space-y-6">
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="p-5 border-b border-slate-200">
-            <h2 class="text-sm font-bold text-slate-900">Detalhamento de Login &amp; Jornada</h2>
-            <p class="text-xs text-slate-500">Exibindo até 200 registros mais recentes conforme os filtros</p>
+            <h2 class="text-sm font-bold text-slate-900">Resumo de Pausas (Exceto NR-17)</h2>
+            <p class="text-xs text-slate-500">Consolidado por tipo de pausa fora da NR-17 (desconsiderando Pausa 10-1, Pausa 10-2, Pausa 20 e Alimentação - 20)</p>
           </div>
           <div class="overflow-x-auto table-scroll">
             <table class="w-full text-left text-xs">
               <thead class="bg-slate-50 text-slate-500 uppercase font-semibold border-b border-slate-200">
                 <tr>
-                  <th class="px-4 py-3">Data</th>
-                  <th class="px-4 py-3">Agente</th>
-                  <th class="px-4 py-3">Supervisor</th>
-                  <th class="px-4 py-3 text-right">Login</th>
-                  <th class="px-4 py-3 text-right">Logoff</th>
-                  <th class="px-4 py-3 text-right">Tempo Logado</th>
-                  <th class="px-4 py-3 text-right">Atraso Login</th>
+                  <th class="px-4 py-3">Tipo de Pausa</th>
+                  <th class="px-4 py-3 text-right">Qtd. Ocorrências</th>
+                  <th class="px-4 py-3 text-right">Tempo Total (HH:MM:SS)</th>
+                  <th class="px-4 py-3 text-right">Total em Minutos</th>
                 </tr>
               </thead>
-              <tbody id="tbody-login" class="divide-y divide-slate-100"></tbody>
+              <tbody id="tbody-pausas-nao-nr17" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
         </div>
@@ -951,6 +945,27 @@
           <td class="px-4 py-2 text-right font-mono">${fmtHMS(o.toiletSec)}</td>
         </tr>
       `).join('') || '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Nenhum registro.</td></tr>';
+
+      // Aba Pausas (Resumo de todas as pausas que NÃO são NR-17)
+      const mapNaoNR17 = {};
+      fPaus.forEach(r => {
+        if (!PAUSAS_ATRASO_PERMITIDAS.has(normKey(r._tipo))) {
+          if (!mapNaoNR17[r._tipo]) {
+            mapNaoNR17[r._tipo] = { tipo: r._tipo, qtd: 0, dur: 0 };
+          }
+          mapNaoNR17[r._tipo].qtd += 1;
+          mapNaoNR17[r._tipo].dur += r._dur;
+        }
+      });
+      const listNaoNR17 = Object.values(mapNaoNR17).sort((a, b) => b.dur - a.dur);
+      $('tbody-pausas-nao-nr17').innerHTML = listNaoNR17.map(item => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-2 font-medium text-slate-900">${item.tipo}</td>
+          <td class="px-4 py-2 text-right">${item.qtd.toLocaleString('pt-BR')}</td>
+          <td class="px-4 py-2 text-right font-mono">${fmtHMS(item.dur)}</td>
+          <td class="px-4 py-2 text-right font-semibold text-blue-600">${Math.round(item.dur / 60).toLocaleString('pt-BR')} min</td>
+        </tr>
+      `).join('') || '<tr><td colspan="4" class="px-4 py-8 text-center text-slate-400">Nenhuma pausa fora da NR-17 encontrada.</td></tr>';
 
       // Aba Login
       $('tbody-login').innerHTML = fLog.slice(0, 200).map(r => `
