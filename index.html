@@ -318,7 +318,7 @@
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="p-5 border-b border-slate-200">
             <h2 class="text-sm font-bold text-slate-900">Resumo de Pausas por Agente</h2>
-            <p class="text-xs text-slate-500">Atrasos considerando Pausa 10-1, Pausa 10-2, Pausa 20 e Alimentação - 20</p>
+            <p class="text-xs text-slate-500">Atrasos considerando Pausa - 10-1, Pausa 10-1, Pausa - 10-2, Pausa 10-2, Pausa 20 e Alimentação - 20</p>
           </div>
           <div class="overflow-x-auto table-scroll">
             <table class="w-full text-left text-xs">
@@ -340,7 +340,7 @@
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="p-5 border-b border-slate-200">
             <h2 class="text-sm font-bold text-slate-900">Resumo de Pausas (Exceto NR-17)</h2>
-            <p class="text-xs text-slate-500">Consolidado por tipo de pausa fora da NR-17 (desconsiderando Pausa 10-1, Pausa 10-2, Pausa 20 e Alimentação - 20)</p>
+            <p class="text-xs text-slate-500">Consolidado por tipo de pausa fora da NR-17 (desconsiderando Pausa - 10-1, Pausa 10-1, Pausa - 10-2, Pausa 10-2, Pausa 20 e Alimentação - 20)</p>
           </div>
           <div class="overflow-x-auto table-scroll">
             <table class="w-full text-left text-xs">
@@ -392,10 +392,10 @@
 
     // ===== Regras e Limites Padrão =====
     const PAUSAS_ATRASO_PERMITIDAS = new Set([
-      'pausa 10-1', 'pausa - 10-1',
-      'pausa 10-2', 'pausa - 10-2',
-      'pausa 20', 'pausa - 20',
-      'alimentacao - 20', 'alimentacao 20'
+      'pausa 10-1', 'pausa - 10-1', 'pausa-10-1',
+      'pausa 10-2', 'pausa - 10-2', 'pausa-10-2',
+      'pausa 20', 'pausa - 20', 'pausa-20',
+      'alimentacao - 20', 'alimentacao 20', 'alimentacao-20'
     ]);
 
     const DEFAULT_LIMITES = [
@@ -783,8 +783,8 @@
 
     function lookupLimite(tipo) {
       const k = normKey(tipo);
-      if (k === 'pausa 10-1' || k === 'pausa - 10-1' || k === 'pausa 10-2' || k === 'pausa - 10-2') return 659; // 00:10:59
-      if (k === 'pausa 20' || k === 'pausa - 20' || k === 'alimentacao - 20' || k === 'alimentacao 20') return 1259; // 00:20:59
+      if (['pausa 10-1', 'pausa - 10-1', 'pausa-10-1', 'pausa 10-2', 'pausa - 10-2', 'pausa-10-2'].includes(k)) return 659; // 00:10:59
+      if (['pausa 20', 'pausa - 20', 'pausa-20', 'alimentacao - 20', 'alimentacao 20', 'alimentacao-20'].includes(k)) return 1259; // 00:20:59
       const found = state.limites.find(l => normKey(l.tipo) === k);
       return found ? toSeconds(found.limite) : 0;
     }
