@@ -1084,6 +1084,7 @@
       if ($('kpi-pausas-sub')) $('kpi-pausas-sub').textContent = `Toilet: ${totalToiletQtd} • tempo de pausa: ${fmtHMS(totalToiletSec)}`;
       if ($('kpi-login')) $('kpi-login').textContent = `${aderenciaLog.toFixed(1)}%`;
       if ($('kpi-login-sub')) $('kpi-login-sub').textContent = `Atraso Login: ${fmtHMS(totalAtrasoLogSec)} • Logout: ${fmtHMS(totalAtrasoLogoutSec)} • Total: ${fmtHMS(totalAtrasoLoginLogoutSec)} (${ocAtraso} oc.)`;
+      const mapAg = new Map();
       const ensureAg = (agente, supervisor) => {
         if (!mapAg.has(agente)) {
           mapAg.set(agente, {
