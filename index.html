@@ -640,40 +640,85 @@
       }
 
       if (type === 'login') {
-        state.login = rows.map(r => {
-          const agRaw = getVal(r, ['nome completo', 'nome do agente', 'agente', 'nome', 'operador']);
-          const info = lookupDePara(agRaw);
-          const dataBR = parseDateBR(getVal(r, ['data', 'dia', 'login', 'entrada', 'inicio']));
-          const { mes, tri } = getMesTrimestre(dataBR);
-          const loginVal = getVal(r, ['login', 'entrada', 'inicio', 'hora login', 'logon']);
-          const logoffVal = getVal(r, ['logoff', 'saida', 'fim', 'hora logoff']);
-          const logadoVal = getVal(r, ['tempo logado', 'logado', 'duracao', 'total']);
-          const atrasoVal = getVal(r, ['atraso', 'total atraso', 'atraso login']);
+        const rawLogin = [];
 
-          const loginSec = toSeconds(loginVal);
-          const logoffSec = toSeconds(logoffVal);
-          let logadoSec = toSeconds(logadoVal);
-          if (!logadoSec && logoffSec > loginSec && loginSec > 0) {
-            logadoSec = logoffSec - loginSec;
+        // Se o CSV vier com vírgulas na mesma célula (ex.: Financeiro,"Nome","login","2026-10-01 08:04:52","2026-10-01 13:57:07")
+        if (rawMatrix.length > 0 && rawMatrix[0].length === 1 && String(rawMatrix[0][0]).includes(',')) {
+          for (const lineArr of rawMatrix) {
+            const line = String(lineArr[0] || '').trim();
+            if (!line) continue;
+            const parts = line.match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || [];
+            const clean = parts.map(p => p.replace(/^"|"$/g, '').trim());
+            if (clean.length < 5) continue;
+            const [setorRaw, nomeRaw, loginId, dtIni, dtFim] = clean;
+            const info = lookupDePara(loginId || nomeRaw);
+            const dataBR = parseDateBR(dtIni);
+            if (!dataBR) continue;
+            const { mes, tri } = getMesTrimestre(dataBR);
+            const loginSec = toSeconds(dtIni);
+            const logoffSec = toSeconds(dtFim);
+            const logadoSec = (logoffSec > loginSec && loginSec > 0) ? (logoffSec - loginSec) : 0;
+            rawLogin.push({
+              _data: dataBR, _mes: mes, _tri: tri,
+              _agente: info.nome || nomeRaw,
+              _supervisor: info.supervisor,
+              _setor: info.setor || setorRaw || 'Turismo',
+              _horario: info.horario || '',
+              _loginSec: loginSec, _logoffSec: logoffSec,
+              _loginStr: loginSec ? fmtHMS(loginSec) : '',
+              _logoffStr: logoffSec ? fmtHMS(logoffSec) : '',
+              _logado: logadoSec,
+              _atraso: 0
+            });
           }
-          let atrasoSec = toSeconds(atrasoVal);
-          if (!atrasoVal && loginSec > 0) {
-            const previsto = getTurnoPrevisto(loginSec, logoffSec, info.horario);
-            atrasoSec = loginSec > previsto ? (loginSec - previsto) : 0;
+        } else {
+          for (const r of rows) {
+            const agRaw = getVal(r, ['nome completo', 'nome do agente', 'agente', 'nome', 'operador']);
+            const info = lookupDePara(agRaw);
+            const dataBR = parseDateBR(getVal(r, ['data', 'dia', 'login', 'entrada', 'inicio']));
+            const { mes, tri } = getMesTrimestre(dataBR);
+            const loginVal = getVal(r, ['login', 'entrada', 'inicio', 'hora login', 'logon']);
+            const logoffVal = getVal(r, ['logoff', 'saida', 'fim', 'hora logoff']);
+            const logadoVal = getVal(r, ['tempo logado', 'logado', 'duracao', 'total']);
+
+            const loginSec = toSeconds(loginVal);
+            const logoffSec = toSeconds(logoffVal);
+            let logadoSec = toSeconds(logadoVal);
+            if (!logadoSec && logoffSec > loginSec && loginSec > 0) {
+              logadoSec = logoffSec - loginSec;
+            }
+            if (!info.nome) continue;
+            rawLogin.push({
+              _data: dataBR, _mes: mes, _tri: tri,
+              _agente: info.nome,
+              _supervisor: info.supervisor,
+              _setor: info.setor,
+              _horario: info.horario || '',
+              _loginSec: loginSec, _logoffSec: logoffSec,
+              _loginStr: loginSec ? fmtHMS(loginSec) : '',
+              _logoffStr: logoffSec ? fmtHMS(logoffSec) : '',
+              _logado: logadoSec,
+              _atraso: 0
+            });
           }
-          return {
-            _data: dataBR,
-            _mes: mes,
-            _tri: tri,
-            _agente: info.nome,
-            _supervisor: info.supervisor,
-            _setor: info.setor,
-            _loginStr: loginSec ? fmtHMS(loginSec) : '',
-            _logoffStr: logoffSec ? fmtHMS(logoffSec) : '',
-            _logado: logadoSec,
-            _atraso: atrasoSec
-          };
-        }).filter(r => r._agente);
+        }
+
+        // Calcula o atraso apenas no 1º login de cada agente por dia (turnos: 8h, 10h, 12h, 13h, 14h)
+        const firstByAgentDay = {};
+        rawLogin.forEach(r => {
+          const key = `${r._agente}__${r._data}`;
+          if (!firstByAgentDay[key] || (r._loginSec > 0 && r._loginSec < firstByAgentDay[key]._loginSec)) {
+            firstByAgentDay[key] = r;
+          }
+        });
+        Object.values(firstByAgentDay).forEach(r => {
+          if (r._loginSec > 0) {
+            const previsto = getTurnoPrevisto(r._loginSec, r._logoffSec, r._horario);
+            r._atraso = r._loginSec > previsto ? (r._loginSec - previsto) : 0;
+          }
+        });
+
+        state.login = rawLogin;
         return;
       }
     }
@@ -755,7 +800,8 @@
 
       const totLogado = fLog.reduce((a, r) => a + r._logado, 0);
       const totAtrasoLogin = fLog.reduce((a, r) => a + r._atraso, 0);
-      const mediaLogado = fLog.length > 0 ? totLogado / fLog.length : 0;
+      const diasUnicosLogin = new Set(fLog.map(r => `${r._agente}__${r._data}`).filter(Boolean)).size;
+      const mediaLogado = diasUnicosLogin > 0 ? totLogado / diasUnicosLogin : 0;
 
       $('kpi-atendidas').textContent = totAtend.toLocaleString('pt-BR');
       $('kpi-atendidas-sub').textContent = `Transferidas: ${totTransf.toLocaleString('pt-BR')}`;
