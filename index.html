@@ -1047,11 +1047,13 @@
       const totalToiletSec = toiletRows.reduce((a, r) => a + r._duracao, 0);
 
       const totalAtrasoLogSec = fLog.reduce((a, r) => a + r._atraso, 0);
-      const ocAtraso = fLog.filter(r => r._atraso > 0).length;
+      const totalAtrasoLogoutSec = fLog.reduce((a, r) => a + (r._atrasoLogout || 0), 0);
+      const totalAtrasoLoginLogoutSec = totalAtrasoLogSec + totalAtrasoLogoutSec;
+      const ocAtraso = fLog.filter(r => (r._atraso + (r._atrasoLogout || 0)) > 0).length;
 
       // Aderência ao tempo logado:
       // Escala planejada = 360 min (21.600 s) por dia/registro de login.
-      // Fora do planejado = atraso de login + tempo de pausas:
+      // Fora do planejado = atraso de login + saída antecipada (logout) + tempo de pausas:
       //   - Para Pausa 10, Pausa 20 e Alimentação: soma APENAS o atraso (excedente ao limite).
       //   - Para todas as demais pausas: soma o tempo TOTAL (duração).
       const TEMPO_PLANEJADO_DIA_SEC = 360 * 60;
@@ -1067,7 +1069,7 @@
           k.includes('alimentacao');
         return a + (isApenasAtraso ? r._excedido : r._duracao);
       }, 0);
-      const totalForaPlanejadoSec = totalAtrasoLogSec + totalDesvioPausasSec;
+      const totalForaPlanejadoSec = totalAtrasoLoginLogoutSec + totalDesvioPausasSec;
       const aderenciaLog = totalPlanejadoSec > 0
         ? Math.max(0, Math.min(100, ((totalPlanejadoSec - totalForaPlanejadoSec) / totalPlanejadoSec) * 100))
         : 100;
@@ -1081,9 +1083,7 @@
       if ($('kpi-pausas')) $('kpi-pausas').textContent = fmtHMS(totalExcedSec);
       if ($('kpi-pausas-sub')) $('kpi-pausas-sub').textContent = `Toilet: ${totalToiletQtd} • tempo de pausa: ${fmtHMS(totalToiletSec)}`;
       if ($('kpi-login')) $('kpi-login').textContent = `${aderenciaLog.toFixed(1)}%`;
-      if ($('kpi-login-sub')) $('kpi-login-sub').textContent = `Fora do planejado: ${fmtHMS(totalForaPlanejadoSec)} • Atraso login: ${fmtHMS(totalAtrasoLogSec)} (${ocAtraso} oc.)`;
-
-      const mapAg = new Map();
+      if ($('kpi-login-sub')) $('kpi-login-sub').textContent = `Atraso Login: ${fmtHMS(totalAtrasoLogSec)} • Logout: ${fmtHMS(totalAtrasoLogoutSec)} • Total: ${fmtHMS(totalAtrasoLoginLogoutSec)} (${ocAtraso} oc.)`;
       const ensureAg = (agente, supervisor) => {
         if (!mapAg.has(agente)) {
           mapAg.set(agente, {
@@ -1428,27 +1428,52 @@
         recalculatePauses();
       } else if (type === 'login') {
         if (allRows.length) console.log('Colunas detectadas em Login:', Object.keys(allRows[0]));
+        const TURNOS_PADRAO = [8 * 3600, 10 * 3600, 12 * 3600, 13 * 3600, 14 * 3600];
+        const JORNADA_SEC = 6 * 3600; // 360 minutos (6 horas)
+        const findNearestShift = (sec) => {
+          if (!sec || sec <= 0) return 0;
+          let best = TURNOS_PADRAO[0];
+          let minDiff = Math.abs(sec - best);
+          for (const t of TURNOS_PADRAO) {
+            const diff = Math.abs(sec - t);
+            if (diff < minDiff) { minDiff = diff; best = t; }
+          }
+          return best;
+        };
+
         const mapped = allRows.map(r => {
           const dt = getField(r, ['Data', 'Data Login', 'Data Referência', 'Dia']);
           const meta = findAgentMeta(getField(r, ['Nome do agente', 'Nome completo', 'Agente', 'Operador', 'Nome', 'Login Agente']));
           const prevRaw = getField(r, ['Horário', 'Horario', 'Horário Previsto', 'Horario Previsto', 'Escala', 'Entrada Prevista'], meta.horario);
           const loginRaw = getField(r, ['Login', 'Logon', 'Hora Login', 'Entrada', 'Primeiro Login']);
           const logoffRaw = getField(r, ['Logoff', 'Logout', 'Hora Logoff', 'Saída', 'Saida', 'Último Logoff', 'Ultimo Logoff']);
-          const prevSec = toSeconds(prevRaw);
           const loginSec = toSeconds(loginRaw);
           const logoffSec = toSeconds(logoffRaw);
+          let prevSec = toSeconds(prevRaw);
+          if (prevSec === 0 && loginSec > 0) prevSec = findNearestShift(loginSec);
+
           let dur = toSeconds(getField(r, ['Duração segundos', 'Duração', 'Duracao', 'Tempo Logado', 'Total Logado', 'Jornada']));
           if (dur === 0 && logoffSec > loginSec) dur = logoffSec - loginSec;
+
+          // Atraso de login (ex.: previsto 08:00:00, login 08:07:00 => 00:07:00)
           let atraso = toSeconds(getField(r, ['Total atraso', 'Atraso', 'Atraso Login', 'Tempo Atraso', 'Dif', 'Diferença']));
           if (atraso === 0 && prevSec > 0 && loginSec > prevSec) atraso = loginSec - prevSec;
+
+          // Saída antecipada / atraso de logout (previsto saída = entrada prevista + 6h)
+          const saidaPrevSec = prevSec > 0 ? prevSec + JORNADA_SEC : 0;
+          const atrasoLogout = (saidaPrevSec > 0 && logoffSec > 0 && logoffSec < saidaPrevSec)
+            ? saidaPrevSec - logoffSec
+            : 0;
+
           return {
             _dataStr: formatDateBR(dt), _mes: extractMonthLabel(dt), _trimestre: extractQuarterLabel(dt),
             _agente: meta.nome, _supervisor: String(getField(r, ['Supervisor'], meta.supervisor)), _setor: meta.setor,
-            _horarioPrevisto: extractTimeStr(prevRaw),
+            _horarioPrevisto: prevSec > 0 ? fmtHMS(prevSec) : extractTimeStr(prevRaw),
             _login: extractTimeStr(loginRaw),
             _logoff: extractTimeStr(logoffRaw),
             _duracao: dur,
-            _atraso: atraso
+            _atraso: atraso,
+            _atrasoLogout: atrasoLogout
           };
         });
         state.login = state.login.concat(mapped);
