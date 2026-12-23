@@ -559,22 +559,27 @@
       }
 
       if (type === 'atendidas') {
+        const DESTINOS_VALIDOS = new Set(['8001', '8003', '8013']);
         state.atendidas = rows.map(r => {
           const agRaw = getVal(r, ['nome completo', 'nome do agente', 'agente', 'nome', 'operador']);
           const info = lookupDePara(agRaw);
           const dataBR = parseDateBR(getVal(r, ['data', 'dia', 'inicio']));
           const { mes, tri } = getMesTrimestre(dataBR);
-          const qtd = Number(getVal(r, ['atendidas', 'qtd', 'quantidade', 'chamadas'])) || 1;
-          const transfRaw = getVal(r, ['transferidas', 'transferida', 'transf', 'encaminhada']);
-          const tStr = String(transfRaw || '').trim().toLowerCase();
-          let transf = 0;
-          if (tStr === 'sim' || tStr === 's' || tStr === 'yes' || tStr === 'true' || tStr === 'x') {
-            transf = 1;
-          } else if (tStr !== '' && tStr !== 'nao' && tStr !== 'não' && tStr !== 'n' && tStr !== '0' && tStr !== 'false') {
-            const tNum = Number(tStr.replace(',', '.'));
-            // Se for número válido pequeno, soma; se for telefone/protocolo (gigante), conta apenas 1 transferência
-            transf = (!isNaN(tNum) && tNum >= 0 && tNum < 10000) ? tNum : 1;
+
+          // Fórmulas exatas das colunas Z (Atendidas) e AA (Transferidas)
+          const condDeslig = normKey(getVal(r, ['condicao de desligamento', 'condicao desligamento']));
+          const destTransf = String(getVal(r, ['destino transferencia', 'destino transf', 'destino_transferencia']) || '').trim().replace(/\.0$/, '');
+          const isDestinoValido = DESTINOS_VALIDOS.has(destTransf);
+
+          let qtd = 0;
+          if (condDeslig === 'chamada normal' || (condDeslig === 'chamada transferida' && isDestinoValido)) {
+            qtd = 1;
+          } else if (!condDeslig && getVal(r, ['atendidas', 'qtd', 'quantidade', 'chamadas']) !== '') {
+            // Fallback caso a planilha já venha consolidada sem a coluna Condição de Desligamento
+            qtd = Number(getVal(r, ['atendidas', 'qtd', 'quantidade', 'chamadas'])) || 0;
           }
+
+          const transf = isDestinoValido ? 1 : 0;
           const conv = toSeconds(getVal(r, ['tempo de conversacao', 'tempo conversacao', 'conversacao', 'conv', 'falando']));
           return {
             _data: dataBR,
