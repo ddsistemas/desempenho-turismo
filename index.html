@@ -608,6 +608,37 @@
         return;
       }
 
+      if (type === 'pausas') {
+        state.pausas = rows.map(r => {
+          const agRaw = getVal(r, ['nome completo', 'nome do agente', 'agente', 'nome', 'operador']);
+          const info = lookupDePara(agRaw);
+          const dataBR = parseDateBR(getVal(r, ['data', 'dia', 'inicio', 'data inicial']));
+          const { mes, tri } = getMesTrimestre(dataBR);
+          const tipo = String(getVal(r, ['tipo evento', 'tipo de pausa', 'tipo', 'pausa', 'evento', 'descricao']) || '').trim();
+          const durVal = getVal(r, ['duracao', 'tempo', 'tempo de pausa', 'total']);
+          let durSec = toSeconds(durVal);
+          if (!durSec) {
+            const iniSec = toSeconds(getVal(r, ['inicio', 'hora inicio', 'data inicial']));
+            const fimSec = toSeconds(getVal(r, ['fim', 'hora fim', 'termino', 'data final']));
+            if (fimSec > iniSec && iniSec > 0) durSec = fimSec - iniSec;
+          }
+          return {
+            _data: dataBR,
+            _mes: mes,
+            _tri: tri,
+            _agente: info.nome,
+            _supervisor: info.supervisor,
+            _setor: info.setor,
+            _tipo: tipo,
+            _dur: durSec,
+            _limite: 0,
+            _atraso: 0
+          };
+        }).filter(r => r._agente && r._tipo);
+        recalculatePauses();
+        return;
+      }
+
       if (type === 'login') {
         state.login = rows.map(r => {
           const agRaw = getVal(r, ['nome completo', 'nome do agente', 'agente', 'nome', 'operador']);
