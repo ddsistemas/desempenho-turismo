@@ -1048,7 +1048,29 @@
 
       const totalAtrasoLogSec = fLog.reduce((a, r) => a + r._atraso, 0);
       const ocAtraso = fLog.filter(r => r._atraso > 0).length;
-      const aderenciaLog = fLog.length > 0 ? ((fLog.length - ocAtraso) / fLog.length) * 100 : 100;
+
+      // Aderência ao tempo logado:
+      // Escala planejada = 360 min (21.600 s) por dia/registro de login.
+      // Fora do planejado = atraso de login + tempo de pausas:
+      //   - Para Pausa 10, Pausa 20 e Alimentação: soma APENAS o atraso (excedente ao limite).
+      //   - Para todas as demais pausas: soma o tempo TOTAL (duração).
+      const TEMPO_PLANEJADO_DIA_SEC = 360 * 60;
+      const totalPlanejadoSec = fLog.length * TEMPO_PLANEJADO_DIA_SEC;
+      const totalDesvioPausasSec = fPaus.reduce((a, r) => {
+        const k = normKey(r._tipo);
+        const isApenasAtraso =
+          PAUSAS_ATRASO_PERMITIDAS.has(k) ||
+          k.includes('pausa 10') ||
+          k.includes('pausa - 10') ||
+          k.includes('pausa 20') ||
+          k.includes('pausa - 20') ||
+          k.includes('alimentacao');
+        return a + (isApenasAtraso ? r._excedido : r._duracao);
+      }, 0);
+      const totalForaPlanejadoSec = totalAtrasoLogSec + totalDesvioPausasSec;
+      const aderenciaLog = totalPlanejadoSec > 0
+        ? Math.max(0, Math.min(100, ((totalPlanejadoSec - totalForaPlanejadoSec) / totalPlanejadoSec) * 100))
+        : 100;
 
       if ($('kpi-atendidas')) $('kpi-atendidas').textContent = totalAtend.toLocaleString('pt-BR');
       if ($('kpi-atendidas-sub')) $('kpi-atendidas-sub').textContent = `Transferidas: ${totalTransf.toLocaleString('pt-BR')}`;
@@ -1059,29 +1081,7 @@
       if ($('kpi-pausas')) $('kpi-pausas').textContent = fmtHMS(totalExcedSec);
       if ($('kpi-pausas-sub')) $('kpi-pausas-sub').textContent = `Toilet: ${totalToiletQtd} • tempo de pausa: ${fmtHMS(totalToiletSec)}`;
       if ($('kpi-login')) $('kpi-login').textContent = `${aderenciaLog.toFixed(1)}%`;
-      if ($('kpi-login-sub')) $('kpi-login-sub').textContent = `Atrasos: ${fmtHMS(totalAtrasoLogSec)} (${ocAtraso} oc.)`;
-
-      const mapAg = new Map();
-      const ensureAg = r => {
-        if (!mapAg.has(r._agente)) {
-          mapAg.set(r._agente, { agente: r._agente, supervisor: r._supervisor, atendidas: 0, transferidas: 0, tmaSoma: 0, pesqSoma: 0, pesqQtd: 0, pausaExc: 0 });
-        }
-        return mapAg.get(r._agente);
-      };
-      fAtend.forEach(r => {
-        const a = ensureAg(r);
-        if (r._atendida) { a.atendidas++; a.tmaSoma += r._conv; }
-        if (r._transferida) a.transferidas++;
-      });
-      fPesq.forEach(r => { const a = ensureAg(r); a.pesqSoma += r._atingimento; a.pesqQtd++; });
-      fPaus.forEach(r => { const a = ensureAg(r); a.pausaExc += r._excedido; });
-
-      const ranking = [...mapAg.values()].map(a => ({
-        ...a,
-        tma: a.atendidas > 0 ? a.tmaSoma / a.atendidas : 0,
-        ating: a.pesqQtd > 0 ? a.pesqSoma / a.pesqQtd : 0
-      }));
-
+      if ($('kpi-login-sub')) $('kpi-login-sub').textContent = `Fora do planejado: ${fmtHMS(totalForaPlanejadoSec)} • Atraso login: ${fmtHMS(totalAtrasoLogSec)} (${ocAtraso} oc.)`;
       const sortMode = $('sort-ranking')?.value || 'atingimento_desc';
       ranking.sort((a, b) => {
         if (sortMode === 'atendidas_desc') return b.atendidas - a.atendidas;
