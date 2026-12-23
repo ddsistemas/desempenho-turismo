@@ -641,14 +641,23 @@
 
       if (type === 'login') {
         const rawLogin = [];
+        const hasDateTime = v => /\d{4}-\d{2}-\d{2}|\d{2}\/\d{2}\/\d{4}/.test(String(v || ''));
 
-        // Se o CSV vier com vírgulas na mesma célula (ex.: Financeiro,"Nome","login","2026-10-01 08:04:52","2026-10-01 13:57:07")
-        if (rawMatrix.length > 0 && rawMatrix[0].length === 1 && String(rawMatrix[0][0]).includes(',')) {
+        // Verifica se a planilha/CSV veio sem cabeçalho (ex.: Financeiro, "Nome", "login", "2026-10-01 08:04:52", "2026-10-01 13:57:07")
+        const isSingleColCSV = rawMatrix.length > 0 && rawMatrix[0].length === 1 && String(rawMatrix[0][0]).includes(',');
+        const isMultiColNoHeader = rawMatrix.length > 0 && rawMatrix[0].length >= 5 && hasDateTime(rawMatrix[0][3]);
+
+        if (isSingleColCSV || isMultiColNoHeader) {
           for (const lineArr of rawMatrix) {
-            const line = String(lineArr[0] || '').trim();
-            if (!line) continue;
-            const parts = line.match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || [];
-            const clean = parts.map(p => p.replace(/^"|"$/g, '').trim());
+            let clean = [];
+            if (isSingleColCSV) {
+              const line = String(lineArr[0] || '').trim();
+              if (!line) continue;
+              const parts = line.match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || [];
+              clean = parts.map(p => p.replace(/^"|"$/g, '').trim());
+            } else {
+              clean = lineArr.map(v => v instanceof Date ? v : String(v || '').replace(/^"|"$/g, '').trim());
+            }
             if (clean.length < 5) continue;
             const [setorRaw, nomeRaw, loginId, dtIni, dtFim] = clean;
             const info = lookupDePara(loginId || nomeRaw);
@@ -660,9 +669,9 @@
             const logadoSec = (logoffSec > loginSec && loginSec > 0) ? (logoffSec - loginSec) : 0;
             rawLogin.push({
               _data: dataBR, _mes: mes, _tri: tri,
-              _agente: info.nome || nomeRaw,
+              _agente: info.nome || String(nomeRaw || ''),
               _supervisor: info.supervisor,
-              _setor: info.setor || setorRaw || 'Turismo',
+              _setor: info.setor || String(setorRaw || '') || 'Turismo',
               _horario: info.horario || '',
               _loginSec: loginSec, _logoffSec: logoffSec,
               _loginStr: loginSec ? fmtHMS(loginSec) : '',
