@@ -680,6 +680,8 @@
 
     function lookupLimite(tipo) {
       const k = normKey(tipo);
+      if (k === 'pausa 10-1' || k === 'pausa - 10-1' || k === 'pausa 10-2' || k === 'pausa - 10-2') return 659; // 00:10:59
+      if (k === 'pausa 20' || k === 'pausa - 20' || k === 'alimentacao - 20' || k === 'alimentacao 20') return 1259; // 00:20:59
       const found = state.limites.find(l => normKey(l.tipo) === k);
       return found ? toSeconds(found.limite) : 0;
     }
@@ -689,7 +691,7 @@
         const kTipo = normKey(r._tipo);
         const lim = lookupLimite(r._tipo);
         r._limite = lim;
-        if (PAUSAS_ATRASO_PERMITIDAS.has(kTipo) && r._dur > lim) {
+        if (PAUSAS_ATRASO_PERMITIDAS.has(kTipo) && lim > 0 && r._dur > lim) {
           r._atraso = r._dur - lim;
         } else {
           r._atraso = 0;
