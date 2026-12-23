@@ -1082,6 +1082,55 @@
       if ($('kpi-pausas-sub')) $('kpi-pausas-sub').textContent = `Toilet: ${totalToiletQtd} • tempo de pausa: ${fmtHMS(totalToiletSec)}`;
       if ($('kpi-login')) $('kpi-login').textContent = `${aderenciaLog.toFixed(1)}%`;
       if ($('kpi-login-sub')) $('kpi-login-sub').textContent = `Fora do planejado: ${fmtHMS(totalForaPlanejadoSec)} • Atraso login: ${fmtHMS(totalAtrasoLogSec)} (${ocAtraso} oc.)`;
+
+      const mapAg = new Map();
+      const ensureAg = (agente, supervisor) => {
+        if (!mapAg.has(agente)) {
+          mapAg.set(agente, {
+            agente,
+            supervisor: supervisor || 'Sem supervisor',
+            atendidas: 0,
+            transferidas: 0,
+            convSum: 0,
+            pesqSum: 0,
+            pesqQtd: 0,
+            pausaExc: 0
+          });
+        }
+        return mapAg.get(agente);
+      };
+
+      fAtend.forEach(r => {
+        const item = ensureAg(r._agente, r._supervisor);
+        if (r._atendida) {
+          item.atendidas++;
+          item.convSum += r._conv;
+        }
+        if (r._transferida) item.transferidas++;
+      });
+
+      fPesq.forEach(r => {
+        const item = ensureAg(r._agente, r._supervisor);
+        item.pesqSum += r._atingimento;
+        item.pesqQtd++;
+      });
+
+      fPaus.forEach(r => {
+        const item = ensureAg(r._agente, r._supervisor);
+        const isPermitida = PAUSAS_ATRASO_PERMITIDAS.has(normKey(r._tipo));
+        if (isPermitida) item.pausaExc += r._excedido;
+      });
+
+      const ranking = [...mapAg.values()].map(a => ({
+        agente: a.agente,
+        supervisor: a.supervisor,
+        atendidas: a.atendidas,
+        transferidas: a.transferidas,
+        tma: a.atendidas > 0 ? a.convSum / a.atendidas : 0,
+        ating: a.pesqQtd > 0 ? a.pesqSum / a.pesqQtd : 0,
+        pausaExc: a.pausaExc
+      }));
+
       const sortMode = $('sort-ranking')?.value || 'atingimento_desc';
       ranking.sort((a, b) => {
         if (sortMode === 'atendidas_desc') return b.atendidas - a.atendidas;
