@@ -752,23 +752,11 @@
 
       const totResp = fPesq.length;
       const pctPesq = totTransf > 0 ? (totResp / totTransf) * 100 : 0;
-
-      const totAtrasoPausa = fPaus.reduce((a, r) => a + r._atraso, 0);
-      const toiletRows = fPaus.filter(r => normKey(r._tipo) === 'toilet');
-      const totToiletQtd = toiletRows.length;
-      const totToiletSec = toiletRows.reduce((a, r) => a + r._dur, 0);
-
-      const totLogado = fLog.reduce((a, r) => a + r._logado, 0);
-      const diasLog = new Set(fLog.map(r => `${r._agente}|${r._data}`)).size;
-      const mediaLogado = diasLog > 0 ? totLogado / diasLog : 0;
-      const totAtrasoLogin = fLog.reduce((a, r) => a + r._atraso, 0);
-
-      $('kpi-atendidas').textContent = totAtend.toLocaleString('pt-BR');
-      $('kpi-atendidas-sub').textContent = `Transferidas: ${totTransf.toLocaleString('pt-BR')}`;
-      $('kpi-tma').textContent = fmtMS(tma);
+      const pctTransf = totAtend > 0 ? (totTransf / totAtend) * 100 : 0;
+// ... existing code ... -->
       $('kpi-pesquisa').textContent = `${pctPesq.toFixed(1)}%`;
       $('kpi-pesquisa-sub').textContent = `Meta: 85% • ${totResp.toLocaleString('pt-BR')} resp.`;
-      $('kpi-pesquisa-transf').textContent = `Transferidas: ${totTransf.toLocaleString('pt-BR')} • ${pctPesq.toFixed(1)}% ating.`;
+      $('kpi-pesquisa-transf').textContent = `Transferidas: ${totTransf.toLocaleString('pt-BR')} (${pctTransf.toFixed(0)}%)`;
       $('kpi-pausas').textContent = fmtHMS(totAtrasoPausa);
       $('kpi-pausas-sub').textContent = `Toilet: ${totToiletQtd} • tempo de pausa: ${fmtHMS(totToiletSec)}`;
       $('kpi-login').textContent = fmtHMS(mediaLogado);
