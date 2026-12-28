@@ -659,13 +659,21 @@
           const dataBR = parseDateBR(getVal(r, ['data', 'dia', 'inicio', 'data inicial']));
           const { mes, tri } = getMesTrimestre(dataBR);
           const tipo = String(getVal(r, ['tipo evento', 'tipo de pausa', 'tipo', 'pausa', 'evento', 'descricao']) || '').trim();
-          const durVal = getVal(r, ['duracao', 'tempo', 'tempo de pausa', 'total']);
-          let durSec = toSeconds(durVal);
-          if (!durSec) {
-            const iniSec = toSeconds(getVal(r, ['inicio', 'hora inicio', 'data inicial']));
-            const fimSec = toSeconds(getVal(r, ['fim', 'hora fim', 'termino', 'data final']));
-            if (fimSec > iniSec && iniSec > 0) durSec = fimSec - iniSec;
+          const durVal = getVal(r, ['duracao', 'tempo de pausa', 'tempo', 'total']);
+          let durSec = 0;
+
+          // Prioriza o cálculo exato (Fim - Início) se ambas as colunas existirem
+          const iniSec = toSeconds(getVal(r, ['hora inicio', 'inicio', 'data inicial']));
+          const fimSec = toSeconds(getVal(r, ['hora fim', 'fim', 'termino', 'data final']));
+          if (fimSec >= iniSec && iniSec > 0 && (fimSec - iniSec) < 86400) {
+            durSec = fimSec - iniSec;
+          } else {
+            durSec = toSeconds(durVal);
           }
+
+          // Proteção contra valores inconsistentes (> 24h em uma única pausa)
+          if (durSec >= 86400) durSec = 0;
+
           return {
             _data: dataBR,
             _mes: mes,
